@@ -1,0 +1,47 @@
+package app.quietphone
+
+import android.content.Context
+
+/** Your choices, kept on the phone. */
+class Settings(context: Context) {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** Plain-words rules, e.g. "Important: Mom, my boss, anything about exams. Can wait: groups, offers." */
+    var rules: String
+        get() = prefs.getString("rules", DEFAULT_RULES)!!
+        set(v) = prefs.edit().putString("rules", v).apply()
+
+    /** Names that always count as important, one per line. Checked on the phone, nothing is sent. */
+    var vipNames: String
+        get() = prefs.getString("vip", "")!!
+        set(v) = prefs.edit().putString("vip", v).apply()
+
+    /** When off, only the VIP list is used and no notification text leaves the phone. */
+    var useClaude: Boolean
+        get() = prefs.getBoolean("useClaude", false)
+        set(v) = prefs.edit().putBoolean("useClaude", v).apply()
+
+    var apiKey: String
+        get() = prefs.getString("apiKey", "")!!
+        set(v) = prefs.edit().putString("apiKey", v.trim()).apply()
+
+    var model: String
+        get() = prefs.getString("model", "claude-opus-5-5")!!
+        set(v) = prefs.edit().putString("model", v.trim()).apply()
+
+    companion object {
+        /** Apps the filter watches. Everything else is left alone. */
+        val WATCHED = mapOf(
+            "com.whatsapp" to "WhatsApp",
+            "com.whatsapp.w4b" to "WhatsApp Business",
+            "com.instagram.android" to "Instagram",
+            "com.facebook.katana" to "Facebook",
+            "com.facebook.orca" to "Messenger",
+            "com.google.android.gm" to "Gmail",
+        )
+
+        const val DEFAULT_RULES = """Important: direct messages from family and close friends, anything about my job, money, exams or deadlines, and anything that needs an answer today.
+Can wait: group chats, likes, comments, follows, suggested posts, newsletters, promotions and receipts.
+Ignore: Instagram and Facebook activity that isn't a direct message from someone I know."""
+    }
+}
