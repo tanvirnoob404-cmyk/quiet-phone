@@ -6,12 +6,21 @@ plugins {
 android {
     namespace = "app.quietphone"
     compileSdk = 35
+    // One fixed key, so each new build installs over the last one without uninstalling.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("quietphone.keystore")
+            storePassword = "quietphone"
+            keyAlias = "quietphone"
+            keyPassword = "quietphone"
+        }
+    }
     defaultConfig {
         applicationId = "app.quietphone"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

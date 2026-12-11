@@ -5,15 +5,16 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
+import java.util.UUID
 import java.util.concurrent.Executors
 
 /**
- * Sees each notification from the watched apps, sorts it, and then:
- *  - IMPORTANT: shows one clear alert from Quiet Phone that opens the original app.
- *  - LATER / IGNORE: removes it from the notification shade and keeps it for the digest.
+ * Sees each notification from the watched apps, sorts it, removes the original,
+ * and keeps it in Quiet Phone's inbox. Important ones also get one alert from Quiet Phone.
  *
  * Tip: set WhatsApp, Instagram, Facebook and Gmail notifications to Silent in Android settings,
  * so only Quiet Phone's own alerts make a sound.
@@ -42,31 +43,34 @@ class FilterService : NotificationListenerService() {
             if (seen.size > 300) seen.remove(seen.first())
         }
 
+        val id = UUID.randomUUID().toString()
+        ReplyRegistry.findReplyAction(n)?.let { ReplyRegistry.put(id, it) }
         val key = sbn.key
-        val openApp = n.contentIntent
+
         worker.execute {
-            val settings = Settings(this)
-            when (val verdict = Classifier(settings).classify(appName, title, text)) {
-                Verdict.IMPORTANT -> alert(appName, title, text, openApp)
-                Verdict.LATER, Verdict.IGNORE -> {
-                    HeldStore(this).add(Held(System.currentTimeMillis(), appName, title, text, verdict.name))
-                    runCatching { cancelNotification(key) }
-                }
-            }
+            val verdict = Classifier(Settings(this)).classify(appName, title, text)
+            HeldStore(this).add(Held(id, System.currentTimeMillis(), appName, title, text, verdict.name))
+            // The original goes away; Quiet Phone holds the message (and its reply button) instead.
+            runCatching { cancelNotification(key) }
+            if (verdict == Verdict.IMPORTANT) alert(appName, title, text)
         }
     }
 
-    private fun alert(app: String, title: String, text: String, openApp: PendingIntent?) {
+    private fun alert(app: String, title: String, text: String) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_IMPORTANT, "Needs you", NotificationManager.IMPORTANCE_HIGH)
+        )
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(this, CHANNEL_IMPORTANT)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("$app: $title")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(openApp)
+            .setContentIntent(open)
             .setAutoCancel(true)
             .build()
         runCatching { nm.notify((app + title + text).hashCode(), notification) }

@@ -29,7 +29,24 @@ class Settings(context: Context) {
         get() = prefs.getString("model", "claude-opus-5-5")!!
         set(v) = prefs.edit().putString("model", v.trim()).apply()
 
+    /** Closes Instagram and Facebook when they open (needs the Accessibility switch on). */
+    var blockApps: Boolean
+        get() = prefs.getBoolean("blockApps", true)
+        set(v) = prefs.edit().putBoolean("blockApps", v).apply()
+
     companion object {
+        /** Apps that send you straight back to the home screen. */
+        val BLOCKED_APPS = mapOf(
+            "com.instagram.android" to "Instagram",
+            "com.instagram.lite" to "Instagram Lite",
+            "com.facebook.katana" to "Facebook",
+            "com.facebook.lite" to "Facebook Lite",
+            "com.facebook.orca" to "Messenger",
+        )
+
+        /** Sites that make Chrome go back. */
+        val BLOCKED_SITES = listOf("instagram.com", "facebook.com", "fb.com", "messenger.com")
+
         /** Apps the filter watches. Everything else is left alone. */
         val WATCHED = mapOf(
             "com.whatsapp" to "WhatsApp",
@@ -37,6 +54,8 @@ class Settings(context: Context) {
             "com.instagram.android" to "Instagram",
             "com.facebook.katana" to "Facebook",
             "com.facebook.orca" to "Messenger",
+            "com.instagram.lite" to "Instagram Lite",
+            "com.facebook.lite" to "Facebook Lite",
             "com.google.android.gm" to "Gmail",
         )
 

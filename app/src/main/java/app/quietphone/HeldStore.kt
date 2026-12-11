@@ -4,37 +4,57 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Held(val time: Long, val app: String, val title: String, val text: String, val verdict: String)
+data class Held(
+    val id: String,
+    val time: Long,
+    val app: String,
+    val title: String,
+    val text: String,
+    val verdict: String,
+    val reply: String? = null,
+)
 
-/** Notifications held back for the digest, kept in a small file on the phone. */
+/** Every message Quiet Phone has sorted, newest last, kept in a small file on the phone. */
 class HeldStore(context: Context) {
-    private val file = context.filesDir.resolve("held.json")
+    private val file = context.filesDir.resolve("messages.json")
 
     @Synchronized
     fun add(item: Held) {
-        val arr = readArray()
-        arr.put(JSONObject().apply {
-            put("time", item.time); put("app", item.app); put("title", item.title)
-            put("text", item.text); put("verdict", item.verdict)
-        })
-        // Keep the newest 500 only.
-        val trimmed = JSONArray()
-        for (i in maxOf(0, arr.length() - 500) until arr.length()) trimmed.put(arr.get(i))
-        file.writeText(trimmed.toString())
+        val list = all().toMutableList()
+        list.add(item)
+        write(list.takeLast(500))
+    }
+
+    @Synchronized
+    fun setReply(id: String, reply: String) {
+        write(all().map { if (it.id == id) it.copy(reply = reply) else it })
     }
 
     @Synchronized
     fun all(): List<Held> {
-        val arr = readArray()
+        if (!file.exists()) return emptyList()
+        val arr = runCatching { JSONArray(file.readText()) }.getOrDefault(JSONArray())
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
-            Held(o.getLong("time"), o.getString("app"), o.getString("title"), o.getString("text"), o.getString("verdict"))
+            Held(
+                o.optString("id", it.toString()), o.getLong("time"), o.getString("app"),
+                o.getString("title"), o.getString("text"), o.getString("verdict"),
+                if (o.has("reply")) o.getString("reply") else null,
+            )
         }
     }
 
     @Synchronized
     fun clear() { file.delete() }
 
-    private fun readArray(): JSONArray =
-        if (file.exists()) runCatching { JSONArray(file.readText()) }.getOrDefault(JSONArray()) else JSONArray()
+    private fun write(list: List<Held>) {
+        val arr = JSONArray()
+        list.forEach { h ->
+            arr.put(JSONObject().apply {
+                put("id", h.id); put("time", h.time); put("app", h.app); put("title", h.title)
+                put("text", h.text); put("verdict", h.verdict); h.reply?.let { put("reply", it) }
+            })
+        }
+        file.writeText(arr.toString())
+    }
 }

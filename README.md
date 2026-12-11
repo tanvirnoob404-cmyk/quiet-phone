@@ -23,6 +23,15 @@ so only Quiet Phone's own alerts make a sound.
 - `DigestWorker.kt` the summary every 3 hours.
 - `MainActivity.kt` the one settings screen.
 
+## Version 0.2
+- **Blocking:** an Accessibility service sends you to the home screen when Instagram, Instagram Lite,
+  Facebook, Facebook Lite or Messenger opens, and makes Chrome go back on instagram.com, facebook.com
+  or messenger.com. It only works while it's turned on in Accessibility settings.
+- **Inbox and replies:** every sorted message is kept in Quiet Phone (Important / Can wait).
+  Where the app put a Reply button on its notification (usually WhatsApp, Messenger, Instagram DMs),
+  you can answer from Quiet Phone. Gmail, Facebook posts and comments can't be answered this way,
+  and messages from before a phone restart can't be answered either.
+- **Fixed signing key:** from this version, new builds install over the old one.
+
 ## Status
-Code written 2026-12-11. Not compiled yet: the Android SDK couldn't be downloaded in the build
-environment. It needs a build with Android Studio or a GitHub Actions workflow before it can be installed.
+Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.

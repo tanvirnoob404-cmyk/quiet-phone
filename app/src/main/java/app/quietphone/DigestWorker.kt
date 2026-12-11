@@ -12,7 +12,11 @@ import androidx.work.WorkerParameters
 /** A few times a day, one quiet notification says how much is waiting. */
 class DigestWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        val waiting = HeldStore(applicationContext).all().filter { it.verdict == Verdict.LATER.name }
+        // Only count what arrived since the last summary.
+        val prefs = applicationContext.getSharedPreferences("digest", Context.MODE_PRIVATE)
+        val since = prefs.getLong("last", 0L)
+        val waiting = HeldStore(applicationContext).all().filter { it.verdict == Verdict.LATER.name && it.time > since }
+        prefs.edit().putLong("last", System.currentTimeMillis()).apply()
         if (waiting.isEmpty()) return Result.success()
 
         val byApp = waiting.groupingBy { it.app }.eachCount().entries.joinToString(", ") { "${it.value} ${it.key}" }
