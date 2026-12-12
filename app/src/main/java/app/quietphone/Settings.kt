@@ -62,6 +62,11 @@ class Settings(context: Context) {
         get() = prefs.getLong("focusSessionStart", 0L)
         set(v) = prefs.edit().putLong("focusSessionStart", v).apply()
 
+    /** Extra names or words to keep out of Quiet Phone, one per line (bank names, apps). */
+    var extraBlockedWords: String
+        get() = prefs.getString("extraBlockedWords", "")!!
+        set(v) = prefs.edit().putString("extraBlockedWords", v).apply()
+
     /** Short Instagram and Facebook breaks: a few a day, each a few minutes, only after a set time. */
     var breaksOn: Boolean
         get() = prefs.getBoolean("breaksOn", true)

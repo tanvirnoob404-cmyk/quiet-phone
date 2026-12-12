@@ -33,6 +33,8 @@ class BlockerService : AccessibilityService() {
         running = true
         val settings = Settings(this)
         val eventPkg = event.packageName?.toString() ?: return
+        // Money apps are never read or touched, not even during focus.
+        if (Safety.isMoneyApp(this, eventPkg)) return
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) remember(eventPkg)
 
         val onBreak = Breaks.active(settings)
@@ -54,6 +56,7 @@ class BlockerService : AccessibilityService() {
             // so a change in a background window never throws you out of an allowed app.
             val onScreen = if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) eventPkg
                 else rootInActiveWindow?.packageName?.toString() ?: return
+            if (Safety.isMoneyApp(this, onScreen)) return
             if (onScreen !in allowed(settings)) {
                 kick("Focus until ${Focus.endText(settings)}")
                 return

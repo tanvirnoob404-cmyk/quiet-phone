@@ -79,5 +79,12 @@ so only Quiet Phone's own alerts make a sound.
 - Start a break from the home page. It ends by itself, or tap End break now. No breaks during focus.
 - While protection is on, break settings can only get stricter.
 
+## Version 0.10
+
+- Money apps are never touched: bKash, Nagad, Rocket, Upay, Tap, CellFin, banks, wallets and Pay apps. Quiet Phone doesn't read, keep, show, sort or send their notifications, and the blocker ignores them on screen, even during focus.
+- Any message that looks like a one-time code, PIN or money alert is left alone in its own app: not kept, not sorted, not sent to Claude.
+- Old kept messages that match are deleted when the app opens.
+- Settings > Never touched lets you add more names, like your bank.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.

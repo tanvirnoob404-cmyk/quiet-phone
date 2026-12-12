@@ -25,6 +25,8 @@ class FilterService : NotificationListenerService() {
     private val seen = LinkedHashSet<Int>()
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        // Money apps are never read, whatever happens.
+        if (Safety.isMoneyApp(this, sbn.packageName)) return
         val appName = Settings.WATCHED[sbn.packageName] ?: return
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
@@ -35,6 +37,8 @@ class FilterService : NotificationListenerService() {
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
         if (title.isBlank() && text.isBlank()) return
+        // Codes, PINs and money alerts are left alone: not kept, not sorted, not sent to Claude, not removed.
+        if (Safety.isSensitive(this, title, text)) return
 
         // Apps often re-post the same notification; sort each message once.
         val fingerprint = (sbn.packageName + title + text).hashCode()

@@ -100,6 +100,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        HeldStore(this).purgeSensitive(this)
         show()
     }
 
@@ -628,6 +629,19 @@ class MainActivity : Activity() {
         breakCard.addView(text("While protection is on, you can only make breaks stricter: shorter, fewer or later.", 13f, muted))
         p.addView(breakCard)
 
+        // ---- Money apps and codes
+        p.addView(sectionTitle("Never touched"))
+        val moneyCard = card()
+        moneyCard.addView(text("Quiet Phone never reads, keeps, shows or sends anything from money apps, and never " +
+            "touches them on screen, not even during focus. Codes, PINs and money alerts from any app are left alone too.",
+            14f, muted))
+        moneyCard.addView(text("Always included: bKash, Nagad, Rocket, Upay, Tap, CellFin, banks, wallets, Pay apps " +
+            "and anything with a one-time code or PIN.", 14f, ink, top = 8))
+        moneyCard.addView(text("Add more (one name per line, like your bank or a sender)", 14f, muted, top = 14))
+        val extraWords = input(settings.extraBlockedWords, 3, "Dutch-Bangla\nBRAC")
+        moneyCard.addView(extraWords)
+        p.addView(moneyCard)
+
         // ---- What matters
         p.addView(sectionTitle("What matters to you"))
         val rulesCard = card()
@@ -660,6 +674,8 @@ class MainActivity : Activity() {
         // ---- Save
         fun save() {
             settings.rules = rules.text.toString()
+            settings.extraBlockedWords = extraWords.text.toString()
+            HeldStore(this).purgeSensitive(this)
             settings.vipNames = vips.text.toString()
             settings.useClaude = useClaude.isChecked
             settings.apiKey = key.text.toString()
@@ -715,7 +731,7 @@ class MainActivity : Activity() {
         lockables += listOf<View>(focusSwitch, startRow, endRow, blockSwitch, protectSwitch, adminBtn, rules, vips,
             useClaude, key, model, saveBtn)
         lockables += appChecks.values
-        lockables += listOf<View>(breaksSwitch, afterRow)
+        lockables += listOf<View>(breaksSwitch, afterRow, extraWords)
         lockables += choicePills
     }
 

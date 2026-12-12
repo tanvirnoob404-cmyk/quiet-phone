@@ -28,12 +28,12 @@ object Ask {
         val settings = Settings(context)
         if (settings.useClaude && settings.apiKey.isNotBlank()) {
             try {
-                return askClaude(settings, HeldStore(context).all(), question)
+                return askClaude(settings, Safety.safe(context, HeldStore(context).all()), question)
             } catch (e: Exception) {
                 Log.w("QuietPhone", "Ask: Claude failed: ${e.javaClass.simpleName}")
             }
         }
-        return answerOnPhone(HeldStore(context).all(), question)
+        return answerOnPhone(Safety.safe(context, HeldStore(context).all()), question)
     }
 
     /** Simple answers without the internet: which app, which time, who. */

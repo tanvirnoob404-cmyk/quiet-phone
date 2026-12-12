@@ -47,6 +47,14 @@ class HeldStore(context: Context) {
     @Synchronized
     fun clear() { file.delete() }
 
+    /** Deletes any kept message that looks like a code, PIN or money alert. */
+    @Synchronized
+    fun purgeSensitive(context: Context) {
+        val list = all()
+        val safe = Safety.safe(context, list)
+        if (safe.size != list.size) write(safe)
+    }
+
     private fun write(list: List<Held>) {
         val arr = JSONArray()
         list.forEach { h ->
