@@ -47,5 +47,10 @@ so only Quiet Phone's own alerts make a sound.
 - The Setup section now says whether the blocker is actually running, which Instagram and Facebook apps
   it found, and which apps it saw opening, to help find out why something isn't blocked.
 
+## Version 0.5
+- Quiet Phone never sends anything on its own. A reply goes out only after you type it, tap Send,
+  and tap Send again on a screen that shows who it goes to and the exact words. Claude only sorts
+  messages; it never writes or sends replies.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.

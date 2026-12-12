@@ -258,16 +258,24 @@ class MainActivity : Activity() {
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 val input = EditText(this).apply { hint = "Reply"; layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f) }
                 val send = Button(this).apply { text = "Send" }
+                // Nothing is ever sent on its own: only this button sends, and only after you confirm.
                 send.setOnClickListener {
                     val t = input.text.toString().trim()
                     if (t.isEmpty()) return@setOnClickListener
-                    if (ReplyRegistry.send(this@MainActivity, m.id, t)) {
-                        HeldStore(this@MainActivity).setReply(m.id, t)
-                        Toast.makeText(this@MainActivity, "Sent", Toast.LENGTH_SHORT).show()
-                        refresh()
-                    } else {
-                        Toast.makeText(this@MainActivity, "Couldn't send this one", Toast.LENGTH_SHORT).show()
-                    }
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Send to ${m.title} on ${m.app}?")
+                        .setMessage(t)
+                        .setPositiveButton("Send") { _, _ ->
+                            if (ReplyRegistry.send(this@MainActivity, m.id, t)) {
+                                HeldStore(this@MainActivity).setReply(m.id, t)
+                                Toast.makeText(this@MainActivity, "Sent", Toast.LENGTH_SHORT).show()
+                                refresh()
+                            } else {
+                                Toast.makeText(this@MainActivity, "Couldn't send this one", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
                 }
                 row.addView(input); row.addView(send)
                 box.addView(row)
