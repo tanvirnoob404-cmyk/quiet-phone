@@ -77,10 +77,10 @@ class MainActivity : Activity() {
 
         // Header
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(TextView(this).apply {
-            text = "Quiet Phone"; textSize = 28f; setTextColor(ink); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
-        })
+        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        titles.addView(text(greeting(), 14f, muted))
+        titles.addView(text("Quiet Phone", 28f, ink, bold = true))
+        header.addView(titles, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         headerAction = pill("Settings", filled = false) { onSettings = !onSettings; show() }
         header.addView(headerAction)
         page.addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(20) })
@@ -180,6 +180,52 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------------ home
 
+    private fun greeting(): String {
+        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return when (h) { in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; in 17..21 -> "Good evening"; else -> "Good night" }
+    }
+
+    private fun gradient(from: Int, to: Int, radius: Int) =
+        GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(from, to)).apply { cornerRadius = dp(radius).toFloat() }
+
+    /** A thin rounded bar filled to [fraction]. */
+    private fun progressBar(fraction: Float): View {
+        val track = FrameLayout(this)
+        track.background = rounded(Color.parseColor("#33FFFFFF"), 100)
+        val fill = View(this)
+        fill.background = rounded(Color.WHITE, 100)
+        track.addView(fill, FrameLayout.LayoutParams(0, MATCH_PARENT))
+        track.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(8)).apply { topMargin = dp(14) }
+        track.post { fill.layoutParams = FrameLayout.LayoutParams((track.width * fraction).toInt(), MATCH_PARENT) }
+        return track
+    }
+
+    private fun statTile(number: Int, label: String, color: Int): View {
+        val t = card()
+        t.gravity = Gravity.CENTER_HORIZONTAL
+        t.setPadding(dp(8), dp(14), dp(8), dp(14))
+        t.addView(text("$number", 26f, color, bold = true).apply { gravity = Gravity.CENTER })
+        t.addView(text(label, 12f, muted).apply { gravity = Gravity.CENTER })
+        t.layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+        return t
+    }
+
+    private fun startFocusNow(minutes: Int) {
+        val end = System.currentTimeMillis() + minutes * 60_000L
+        val endText = SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(end))
+        AlertDialog.Builder(this, R.style.QuietDialog)
+            .setTitle("Focus until $endText?")
+            .setMessage("Every app except the ones you allow will close until $endText, and settings will be locked. " +
+                "You can still use Quiet Phone and make calls.")
+            .setPositiveButton("Start") { _, _ ->
+                settings.focusSessionStart = System.currentTimeMillis()
+                settings.focusUntil = end
+                buildHome()
+            }
+            .setNegativeButton("Not now", null)
+            .show()
+    }
+
     private fun buildHome() {
         home.removeAllViews()
         val all = HeldStore(this).all()
@@ -188,21 +234,46 @@ class MainActivity : Activity() {
         val later = all.filter { it.verdict != Verdict.IMPORTANT.name }
         val focus = Focus.isActive(settings)
 
-        // Status card
-        val status = card(accent, null)
-        status.addView(text(
+        // Hero card
+        val hero = card(accent, null)
+        hero.background = gradient(Color.parseColor("#1F6F66"), Color.parseColor("#2F8F80"), 24)
+        hero.setPadding(dp(20), dp(20), dp(20), dp(20))
+        val heroTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val heroText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        heroText.addView(text(if (focus) "Focus is on" else "Right now", 13f, Color.parseColor("#BFE0DA"), bold = true))
+        heroText.addView(text(
             when {
                 waiting.size == 1 -> "1 message needs you"
                 waiting.size > 1 -> "${waiting.size} messages need you"
                 else -> "All quiet"
-            }, 24f, Color.WHITE, bold = true))
+            }, 26f, Color.WHITE, bold = true, top = 2))
+        heroTop.addView(heroText, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        heroTop.addView(ImageView(this).apply { setImageResource(R.drawable.ic_launcher_foreground) },
+            LinearLayout.LayoutParams(dp(72), dp(72)))
+        hero.addView(heroTop)
         val sub = when {
-            focus -> "Focus hours until ${Focus.clock(settings.focusEnd)}. ${later.size} can wait."
-            settings.focusOn -> "Focus hours ${Focus.clock(settings.focusStart)} to ${Focus.clock(settings.focusEnd)}. ${later.size} can wait."
-            else -> "${later.size} can wait."
+            focus -> "Until ${Focus.endText(settings)}. Only what matters gets through."
+            settings.focusOn -> "Focus hours start at ${Focus.clock(settings.focusStart)}."
+            else -> "Instagram and Facebook are closed. Your messages are sorted here."
         }
-        status.addView(text(sub, 15f, Color.parseColor("#D7EAE6"), top = 4))
-        home.addView(status)
+        hero.addView(text(sub, 14f, Color.parseColor("#DDEFEB"), top = 6))
+        if (focus) {
+            val f = Focus.progress(settings)
+            if (f > 0f) {
+                hero.addView(progressBar(f))
+                hero.addView(text(Focus.remainingText(settings), 13f, Color.parseColor("#DDEFEB"), top = 6))
+            }
+        }
+        home.addView(hero)
+
+        // Numbers for today
+        val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        stats.addView(statTile(waiting.size, "need you", accent))
+        stats.addView(Space(this), LinearLayout.LayoutParams(dp(10), 1))
+        stats.addView(statTile(later.size, "can wait", ink))
+        stats.addView(Space(this), LinearLayout.LayoutParams(dp(10), 1))
+        stats.addView(statTile(Stats.blockedToday(this), "distractions\nstopped today", Color.parseColor("#B5541C")))
+        home.addView(stats, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
         // Setup problems, if any
         val problems = setupProblems()
@@ -216,18 +287,47 @@ class MainActivity : Activity() {
             home.addView(w)
         }
 
-        // Tabs
-        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6), 0, dp(12)) }
-        tabs.addView(pill("Important  ${importantAll.size}", !showHeld) { showHeld = false; buildHome() })
-        tabs.addView(Space(this), LinearLayout.LayoutParams(dp(8), 1))
-        tabs.addView(pill("Can wait  ${later.size}", showHeld) { showHeld = true; buildHome() })
-        home.addView(tabs)
+        // Focus now
+        if (!focus) {
+            val fc = card()
+            fc.addView(text("Need a quiet stretch?", 16f, ink, bold = true))
+            fc.addView(text("Lock everything except your allowed apps, starting now.", 14f, muted, top = 2))
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(12), 0, 0) }
+            listOf(30 to "30 min", 60 to "1 hour", 120 to "2 hours").forEachIndexed { i, (mins, label) ->
+                if (i > 0) row.addView(Space(this), LinearLayout.LayoutParams(dp(8), 1))
+                row.addView(pill(label, i == 1) { startFocusNow(mins) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            }
+            fc.addView(row)
+            home.addView(fc)
+        }
+
+        // Tabs (segmented)
+        val seg = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = rounded(Color.parseColor("#E9E5DE"), 100)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+        }
+        fun segBtn(label: String, selected: Boolean, onClick: () -> Unit) = TextView(this).apply {
+            text = label; textSize = 14f; gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(if (selected) ink else muted)
+            if (selected) background = rounded(surface, 100)
+            setPadding(0, dp(9), 0, dp(9))
+            setOnClickListener { onClick() }
+        }
+        seg.addView(segBtn("Important · ${importantAll.size}", !showHeld) { showHeld = false; buildHome() },
+            LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        seg.addView(segBtn("Can wait · ${later.size}", showHeld) { showHeld = true; buildHome() },
+            LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        home.addView(seg, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(12) })
 
         val items = (if (showHeld) later else importantAll).asReversed().take(60)
         if (items.isEmpty()) {
-            val empty = text(if (showHeld) "Nothing waiting." else "Nothing important right now.", 15f, muted)
-            empty.gravity = Gravity.CENTER
-            empty.setPadding(0, dp(32), 0, dp(32))
+            val empty = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(28), 0, dp(28)) }
+            empty.addView(ImageView(this).apply {
+                setImageResource(R.drawable.ic_stat_quiet); setColorFilter(Color.parseColor("#C9C3B9"))
+            }, LinearLayout.LayoutParams(dp(56), dp(56)))
+            empty.addView(text(if (showHeld) "Nothing waiting." else "Nothing important right now.", 15f, muted, top = 8))
             home.addView(empty, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             return
         }
@@ -249,20 +349,32 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun appColor(app: String): Int = when {
+        app.contains("WhatsApp", true) -> Color.parseColor("#25A366")
+        app.contains("Instagram", true) -> Color.parseColor("#C13584")
+        app.contains("Messenger", true) -> Color.parseColor("#0A7CFF")
+        app.contains("Facebook", true) -> Color.parseColor("#1877F2")
+        app.contains("Gmail", true) -> Color.parseColor("#D93025")
+        else -> accent
+    }
+
     private fun messageCard(m: Held, fmt: SimpleDateFormat): View {
         val c = card()
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val chip = text(m.app, 12f, accent, bold = true)
-        chip.background = rounded(accentSoft, 100)
-        chip.setPadding(dp(10), dp(3), dp(10), dp(3))
-        top.addView(chip)
-        top.addView(text("  ${fmt.format(Date(m.time))}", 12f, muted))
+        val appC = appColor(m.app)
+        val avatar = text(m.title.trim().take(1).uppercase().ifEmpty { "?" }, 18f, Color.WHITE, bold = true)
+        avatar.gravity = Gravity.CENTER
+        avatar.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(appC) }
+        top.addView(avatar, LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(12) })
+        val names = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        names.addView(text(m.title, 16f, ink, bold = true))
+        names.addView(text("${m.app} · ${fmt.format(Date(m.time))}", 12f, muted))
+        top.addView(names, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         c.addView(top)
-        c.addView(text(m.title, 16f, ink, bold = true, top = 10))
-        c.addView(text(m.text, 15f, ink, top = 2))
+        c.addView(text(m.text, 15f, ink, top = 10))
 
         when {
-            m.reply != null -> c.addView(text("You replied: ${m.reply}", 14f, muted, top = 10))
+            m.reply != null -> c.addView(text("You replied: ${m.reply}", 14f, accent, top = 10))
             ReplyRegistry.has(m.id) -> c.addView(replyRow(m))
             else -> c.addView(text("Can't reply to this one from here", 12f, muted, top = 8))
         }
@@ -472,7 +584,7 @@ class MainActivity : Activity() {
         if (!focus && protecting) { blockSwitch.isEnabled = false; blockSwitch.alpha = 0.45f }
 
         lockBanner.visibility = if (focus) View.VISIBLE else View.GONE
-        lockBanner.text = "Focus hours until ${Focus.clock(settings.focusEnd)}. Settings are locked until then."
+        lockBanner.text = "Focus is on until ${Focus.endText(settings)}. Settings are locked until then."
 
         val off = settings.protectOffAt
         protectSwitch.isChecked = protecting && off == 0L

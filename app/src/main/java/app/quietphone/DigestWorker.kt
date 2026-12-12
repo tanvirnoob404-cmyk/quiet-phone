@@ -29,7 +29,7 @@ class DigestWorker(context: Context, params: WorkerParameters) : Worker(context,
             PendingIntent.FLAG_IMMUTABLE
         )
         val n = NotificationCompat.Builder(applicationContext, FilterService.CHANNEL_DIGEST)
-            .setSmallIcon(android.R.drawable.ic_menu_agenda)
+            .setSmallIcon(R.drawable.ic_stat_quiet)
             .setContentTitle("${waiting.size} can wait")
             .setContentText(byApp)
             .setContentIntent(open)

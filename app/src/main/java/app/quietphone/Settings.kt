@@ -53,6 +53,15 @@ class Settings(context: Context) {
         get() = prefs.getStringSet("allowedApps", emptySet())!!.toSet()
         set(v) = prefs.edit().putStringSet("allowedApps", v).apply()
 
+    /** "Focus now": a one-off focus session that ends at this time (millis). 0 = none. */
+    var focusUntil: Long
+        get() = prefs.getLong("focusUntil", 0L)
+        set(v) = prefs.edit().putLong("focusUntil", v).apply()
+
+    var focusSessionStart: Long
+        get() = prefs.getLong("focusSessionStart", 0L)
+        set(v) = prefs.edit().putLong("focusSessionStart", v).apply()
+
     /** Uninstall protection: guards Quiet Phone's own settings pages and its uninstall screen. */
     var protectOn: Boolean
         get() = prefs.getBoolean("protectOn", false)

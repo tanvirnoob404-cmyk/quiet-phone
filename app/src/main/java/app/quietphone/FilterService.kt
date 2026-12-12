@@ -66,7 +66,7 @@ class FilterService : NotificationListenerService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(this, CHANNEL_IMPORTANT)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_quiet)
             .setContentTitle("$app: $title")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

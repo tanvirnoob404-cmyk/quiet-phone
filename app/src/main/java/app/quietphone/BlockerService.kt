@@ -53,7 +53,7 @@ class BlockerService : AccessibilityService() {
             val onScreen = if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) eventPkg
                 else rootInActiveWindow?.packageName?.toString() ?: return
             if (onScreen !in allowed(settings)) {
-                kick("Focus hours until ${Focus.clock(settings.focusEnd)}")
+                kick("Focus until ${Focus.endText(settings)}")
                 return
             }
         }
@@ -100,6 +100,7 @@ class BlockerService : AccessibilityService() {
         val now = System.currentTimeMillis()
         if (now - lastToast > 4000) {
             lastToast = now
+            Stats.record(this)
             Toast.makeText(this, "$why. Your messages are in Quiet Phone.", Toast.LENGTH_SHORT).show()
         }
     }

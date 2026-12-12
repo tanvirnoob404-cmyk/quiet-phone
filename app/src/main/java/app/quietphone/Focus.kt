@@ -19,7 +19,56 @@ object Focus {
         return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
     }
 
-    fun isActive(s: Settings): Boolean = isActive(s.focusOn, s.focusStart, s.focusEnd)
+    fun isActive(s: Settings): Boolean = scheduleActive(s) || sessionActive(s)
+
+    fun scheduleActive(s: Settings) = isActive(s.focusOn, s.focusStart, s.focusEnd)
+
+    fun sessionActive(s: Settings) = System.currentTimeMillis() < s.focusUntil
+
+    /** When the current focus ends, in millis (0 if focus is off). */
+    fun endMillis(s: Settings): Long {
+        var end = 0L
+        if (scheduleActive(s)) {
+            val c = Calendar.getInstance()
+            c.set(Calendar.HOUR_OF_DAY, s.focusEnd / 60); c.set(Calendar.MINUTE, s.focusEnd % 60)
+            c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0)
+            if (c.timeInMillis <= System.currentTimeMillis()) c.add(Calendar.DAY_OF_MONTH, 1)
+            end = c.timeInMillis
+            if (s.focusStart == s.focusEnd) end = Long.MAX_VALUE
+        }
+        if (sessionActive(s)) end = maxOf(end, s.focusUntil)
+        return end
+    }
+
+    /** When the current focus started, in millis. */
+    private fun startMillis(s: Settings, end: Long): Long =
+        if (sessionActive(s) && end == s.focusUntil) s.focusSessionStart
+        else end - lengthMinutes(s.focusStart, s.focusEnd) * 60_000L
+
+    /** "9:00 PM", or "tomorrow" style text for the end of the current focus. */
+    fun endText(s: Settings): String {
+        val end = endMillis(s)
+        if (end == Long.MAX_VALUE) return "you switch it off"
+        val c = Calendar.getInstance().apply { timeInMillis = end }
+        return clock(c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE))
+    }
+
+    /** How far through the current focus you are, 0 to 1. */
+    fun progress(s: Settings): Float {
+        val end = endMillis(s)
+        if (end == 0L || end == Long.MAX_VALUE) return 0f
+        val start = startMillis(s, end)
+        val total = (end - start).coerceAtLeast(1)
+        return ((System.currentTimeMillis() - start).toFloat() / total).coerceIn(0f, 1f)
+    }
+
+    fun remainingText(s: Settings): String {
+        val end = endMillis(s)
+        if (end == 0L || end == Long.MAX_VALUE) return ""
+        val mins = ((end - System.currentTimeMillis()) / 60_000L).toInt().coerceAtLeast(1)
+        val h = mins / 60; val m = mins % 60
+        return when { h == 0 -> "$m min left"; m == 0 -> "${h}h left"; else -> "${h}h ${m}m left" }
+    }
 
     fun isActive(on: Boolean, start: Int, end: Int): Boolean {
         if (!on) return false

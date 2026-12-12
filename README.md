@@ -62,5 +62,11 @@ so only Quiet Phone's own alerts make a sound.
 - **Uninstall guard:** optional device admin; Android won't uninstall Quiet Phone while it's on.
 - **Can't be prevented:** safe mode, a factory reset, or a computer with USB debugging.
 
+## Version 0.7
+- **App icon:** a crescent moon with two small stars on deep teal (also used for Quiet Phone's notifications).
+- **Home screen:** greeting, a hero card with a progress bar and time left during focus, three numbers
+  (need you, can wait, distractions stopped today), a "Focus now" card for 30 minutes, 1 hour or 2 hours,
+  a segmented Important / Can wait switch, and message cards with a coloured initial for each app.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.
