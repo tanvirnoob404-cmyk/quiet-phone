@@ -1,12 +1,14 @@
 package app.quietphone
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Context
+import android.content.pm.PackageManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
 
 /**
  * Sends you back to the home screen whenever a blocked app opens,
- * and leaves Chrome when its address bar shows a blocked site.
+ * and leaves a browser when its address bar shows a blocked site.
  * During focus hours, every app except the allowed ones is sent home too.
  * Works only while you keep it turned on in Android's Accessibility settings.
  */
@@ -16,12 +18,25 @@ class BlockerService : AccessibilityService() {
     private var essentials: Set<String> = emptySet()
     private var essentialsAt = 0L
 
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        running = true
+        connectedAt = System.currentTimeMillis()
+    }
+
+    override fun onDestroy() {
+        running = false
+        super.onDestroy()
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        running = true
         val settings = Settings(this)
         val eventPkg = event.packageName?.toString() ?: return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) remember(eventPkg)
 
-        if (settings.blockApps && eventPkg in Settings.BLOCKED_APPS) {
-            kick("${Settings.BLOCKED_APPS.getValue(eventPkg)} is blocked")
+        if (settings.blockApps && isBlockedApp(this, eventPkg)) {
+            kick("${labelOf(this, eventPkg)} is blocked")
             return
         }
 
@@ -36,10 +51,11 @@ class BlockerService : AccessibilityService() {
             }
         }
 
-        if (settings.blockApps && eventPkg in BROWSERS) {
+        val barId = BROWSERS[eventPkg]
+        if (settings.blockApps && barId != null) {
             val root = rootInActiveWindow ?: return
-            val bars = root.findAccessibilityNodeInfosByViewId("$eventPkg:id/url_bar")
-            val url = bars.firstOrNull()?.text?.toString()?.lowercase().orEmpty()
+            val url = root.findAccessibilityNodeInfosByViewId("$eventPkg:id/$barId")
+                .firstOrNull()?.text?.toString()?.lowercase().orEmpty()
             if (Settings.BLOCKED_SITES.any { url.contains(it) }) {
                 performGlobalAction(GLOBAL_ACTION_BACK)
                 kick("That site is blocked")
@@ -54,7 +70,7 @@ class BlockerService : AccessibilityService() {
             essentialsAt = now
         }
         // Instagram and Facebook can't be allowed, even during focus hours.
-        return essentials + (settings.allowedApps - Settings.BLOCKED_APPS.keys)
+        return essentials + settings.allowedApps.filterNot { isBlockedApp(this, it) }
     }
 
     private fun kick(why: String) {
@@ -69,6 +85,53 @@ class BlockerService : AccessibilityService() {
     override fun onInterrupt() {}
 
     companion object {
-        val BROWSERS = setOf("com.android.chrome", "com.chrome.beta")
+        /** Browser package to the id of its address bar. */
+        val BROWSERS = mapOf(
+            "com.android.chrome" to "url_bar",
+            "com.chrome.beta" to "url_bar",
+            "com.brave.browser" to "url_bar",
+            "com.microsoft.emmx" to "url_bar",
+            "com.sec.android.app.sbrowser" to "location_bar_edit_text",
+            "com.opera.browser" to "url_field",
+            "com.opera.mini.native" to "url_field",
+            "org.mozilla.firefox" to "mozac_browser_toolbar_url_view",
+            "com.mi.globalbrowser" to "url",
+            "com.heytap.browser" to "url",
+        )
+
+        /** Set while the blocker is running (same process as the app's screen). */
+        @Volatile var running = false
+        @Volatile var connectedAt = 0L
+
+        /** The last few apps the blocker saw opening, newest first. */
+        val recent = ArrayDeque<String>()
+
+        @Synchronized fun remember(pkg: String) {
+            recent.remove(pkg)
+            recent.addFirst(pkg)
+            while (recent.size > 6) recent.removeLast()
+        }
+
+        private val labels = HashMap<String, String>()
+
+        fun labelOf(context: Context, pkg: String): String = labels.getOrPut(pkg) {
+            Settings.BLOCKED_APPS[pkg] ?: runCatching {
+                val pm = context.packageManager
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+        }
+
+        /**
+         * Instagram and Facebook in any form: the known apps, any app whose package name
+         * contains instagram or facebook, and any app whose name says Instagram or Facebook.
+         */
+        fun isBlockedApp(context: Context, pkg: String): Boolean {
+            if (pkg == context.packageName) return false
+            if (pkg in Settings.BLOCKED_APPS) return true
+            val p = pkg.lowercase()
+            if ("instagram" in p || "facebook" in p) return true
+            val label = labelOf(context, pkg).lowercase()
+            return "instagram" in label || "facebook" in label || label == "messenger"
+        }
     }
 }

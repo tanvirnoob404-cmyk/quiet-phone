@@ -40,5 +40,12 @@ so only Quiet Phone's own alerts make a sound.
   Quiet Phone's own settings are locked while focus is on. Instagram and Facebook stay blocked all day.
 - **Limits:** restarting the phone in safe mode turns off all downloaded apps, Quiet Phone included.
 
+## Version 0.4
+- Blocks Instagram and Facebook in any form: any app whose package name or app name contains
+  Instagram or Facebook (clones, Lite and other versions), plus Messenger.
+- Also checks the address bar of Brave, Edge, Samsung Internet, Opera, Firefox, Mi Browser and the Oppo/Realme browser.
+- The Setup section now says whether the blocker is actually running, which Instagram and Facebook apps
+  it found, and which apps it saw opening, to help find out why something isn't blocked.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.

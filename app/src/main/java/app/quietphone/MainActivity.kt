@@ -96,7 +96,7 @@ class MainActivity : Activity() {
         packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }
             .distinctBy { it.first }
-            .filter { it.first != packageName && it.first !in Settings.BLOCKED_APPS }
+            .filter { it.first != packageName && !BlockerService.isBlockedApp(this, it.first) }
             .sortedBy { it.second.lowercase() }
             .forEach { (pkg, name) ->
                 val cb = CheckBox(this).apply { text = name; isChecked = pkg in settings.allowedApps }
@@ -206,8 +206,21 @@ class MainActivity : Activity() {
     private fun refresh() {
         val allowed = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
         accessStatus.text = if (allowed) "Notification access: on" else "Notification access: off. Tap below to allow it."
-        blockStatus.text = if (blockerOn()) "Blocking: on" else
-            "Blocking: off. Tap below, open Quiet Phone in the list and turn it on."
+        val found = packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.packageName }.distinct()
+            .filter { BlockerService.isBlockedApp(this, it) }
+            .joinToString(", ") { BlockerService.labelOf(this, it) }
+        val seen = synchronized(BlockerService) { BlockerService.recent.toList() }
+            .joinToString(", ") { "${BlockerService.labelOf(this, it)} ($it)" }
+        blockStatus.text = when {
+            !blockerOn() -> "Blocking: off. Tap below, open Quiet Phone in the list and turn it on. " +
+                "If the switch is greyed out, allow restricted settings in Quiet Phone's App info first."
+            !BlockerService.running -> "Blocking: switched on, but Android has stopped it. Turn Quiet Phone off " +
+                "and on again in Accessibility, and set Quiet Phone's battery use to Unrestricted."
+            else -> "Blocking: on and running."
+        } + "\nInstagram and Facebook apps found: " + found.ifEmpty { "none" } +
+            "\nApps the blocker saw opening: " + seen.ifEmpty { "none yet" }
 
         val active = Focus.isActive(settings)
         lockables.forEach { it.isEnabled = !active }
