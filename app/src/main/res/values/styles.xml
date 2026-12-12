@@ -2,24 +2,24 @@
 <resources>
     <!-- The app's look: light, no title bar, calm colours. -->
     <style name="QuietTheme" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:colorAccent">#1F6F66</item>
-        <item name="android:colorPrimary">#1F6F66</item>
-        <item name="android:statusBarColor">#F4F2EE</item>
+        <item name="android:colorAccent">#5B4FC4</item>
+        <item name="android:colorPrimary">#5B4FC4</item>
+        <item name="android:statusBarColor">#F6F4FB</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">#F4F2EE</item>
-        <item name="android:windowBackground">#F4F2EE</item>
+        <item name="android:navigationBarColor">#F6F4FB</item>
+        <item name="android:windowBackground">#F6F4FB</item>
     </style>
 
     <!-- Time picker with scroll wheels and AM/PM, harder to mis-tap than the clock face. -->
     <style name="SpinnerTimeDialog" parent="android:Theme.Material.Light.Dialog.Alert">
         <item name="android:timePickerStyle">@style/SpinnerTimePicker</item>
-        <item name="android:colorAccent">#1F6F66</item>
+        <item name="android:colorAccent">#5B4FC4</item>
     </style>
     <style name="SpinnerTimePicker" parent="android:Widget.Material.Light.TimePicker">
         <item name="android:timePickerMode">spinner</item>
     </style>
 
     <style name="QuietDialog" parent="android:Theme.Material.Light.Dialog.Alert">
-        <item name="android:colorAccent">#1F6F66</item>
+        <item name="android:colorAccent">#5B4FC4</item>
     </style>
 </resources>

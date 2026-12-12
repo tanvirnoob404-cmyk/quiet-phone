@@ -1,7 +1,6 @@
 package app.quietphone
 
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -16,17 +15,11 @@ object Breaks {
     /** True while a break is running (and focus isn't on). */
     fun active(s: Settings): Boolean = System.currentTimeMillis() < s.breakUntil && !Focus.isActive(s)
 
-    private fun nowMinutes(): Int {
-        val c = Calendar.getInstance()
-        return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)
-    }
-
     /** Why a break can't start now, or null if it can. */
     fun whyNot(s: Settings): String? = when {
         !s.breaksOn -> "Breaks are switched off in Settings."
         Focus.isActive(s) -> "No breaks during focus."
         active(s) -> "A break is already running."
-        nowMinutes() < s.breakAfter -> "Breaks open at ${Focus.clock(s.breakAfter)}."
         left(s) == 0 -> "You've used today's breaks. They come back tomorrow."
         else -> null
     }

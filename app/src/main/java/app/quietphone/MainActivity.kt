@@ -34,21 +34,27 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
 
     // Colours
-    private val bg = Color.parseColor("#F4F2EE")
+    private val bg = Color.parseColor("#F6F4FB")
     private val surface = Color.WHITE
-    private val ink = Color.parseColor("#1C1B1A")
-    private val muted = Color.parseColor("#6E6A64")
-    private val accent = Color.parseColor("#1F6F66")
-    private val accentSoft = Color.parseColor("#E3EFEC")
+    private val ink = Color.parseColor("#1E1B2E")
+    private val muted = Color.parseColor("#6D6880")
+    private val accent = Color.parseColor("#5B4FC4")
+    private val accentSoft = Color.parseColor("#ECE9FB")
+    private val peach = Color.parseColor("#E98E6B")
     private val warn = Color.parseColor("#9A5B13")
-    private val warnSoft = Color.parseColor("#FBEFD9")
-    private val line = Color.parseColor("#E4E0D9")
+    private val warnSoft = Color.parseColor("#FDF1DE")
+    private val line = Color.parseColor("#ECE8F3")
 
     private lateinit var settings: Settings
     private lateinit var home: LinearLayout
+    private lateinit var askPage: LinearLayout
     private lateinit var settingsPage: LinearLayout
-    private lateinit var headerAction: TextView
-    private var onSettings = false
+    private lateinit var pageTitle: TextView
+    private lateinit var pageGreeting: TextView
+    private lateinit var scroll: ScrollView
+    private lateinit var nav: LinearLayout
+    /** 0 = Today, 1 = Ask, 2 = Settings */
+    private var tab = 0
     private var showHeld = false
 
     // Settings page state
@@ -72,30 +78,75 @@ class MainActivity : Activity() {
 
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(32))
+            setPadding(dp(20), dp(24), dp(20), dp(24))
         }
 
         // Header
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(text(greeting(), 14f, muted))
-        titles.addView(text("Quiet Phone", 28f, ink, bold = true))
+        pageGreeting = text(greeting(), 14f, muted)
+        titles.addView(pageGreeting)
+        pageTitle = text("Quiet Phone", 30f, ink, bold = true)
+        titles.addView(pageTitle)
         header.addView(titles, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        headerAction = pill("Settings", filled = false) { onSettings = !onSettings; show() }
-        header.addView(headerAction)
+        val badge = FrameLayout(this).apply {
+            background = gradient(Color.parseColor("#2B2766"), Color.parseColor("#6A52C0"), 100)
+            elevation = dp(3).toFloat()
+        }
+        badge.addView(ImageView(this).apply { setImageResource(R.drawable.ic_launcher_foreground) },
+            FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        header.addView(badge, LinearLayout.LayoutParams(dp(48), dp(48)))
         page.addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(20) })
 
         home = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        askPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         settingsPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(home)
+        page.addView(askPage)
         page.addView(settingsPage)
         buildSettings()
 
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(bg)
+        scroll = ScrollView(this).apply {
             isFillViewport = true
             addView(page, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        }
+        nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = rounded(surface, 28, line)
+            elevation = dp(8).toFloat()
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+        }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(bg)
+            fitsSystemWindows = true
+        }
+        root.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        root.addView(nav, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+            setMargins(dp(16), dp(4), dp(16), dp(12))
         })
+        setContentView(root)
+    }
+
+    private fun buildNav() {
+        nav.removeAllViews()
+        listOf(Triple(R.drawable.ic_nav_home, "Today", 0), Triple(R.drawable.ic_nav_ask, "Ask", 1),
+            Triple(R.drawable.ic_nav_settings, "Settings", 2)).forEach { (icon, label, i) ->
+            val on = i == tab
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+                setPadding(0, dp(10), 0, dp(10))
+                background = RippleDrawable(ColorStateList.valueOf(Color.parseColor("#1A5B4FC4")),
+                    if (on) rounded(accentSoft, 22) else rounded(Color.TRANSPARENT, 22), rounded(Color.WHITE, 22))
+                isClickable = true
+                setOnClickListener { if (tab != i) { tab = i; show(); scroll.scrollTo(0, 0) } }
+            }
+            item.addView(ImageView(this).apply {
+                setImageResource(icon); setColorFilter(if (on) accent else muted)
+            }, LinearLayout.LayoutParams(dp(22), dp(22)))
+            if (on) item.addView(text(label, 14f, accent, bold = true).apply { setPadding(dp(8), 0, 0, 0) })
+            nav.addView(item, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        }
     }
 
     override fun onResume() {
@@ -105,10 +156,13 @@ class MainActivity : Activity() {
     }
 
     private fun show() {
-        home.visibility = if (onSettings) View.GONE else View.VISIBLE
-        settingsPage.visibility = if (onSettings) View.VISIBLE else View.GONE
-        headerAction.text = if (onSettings) "Done" else "Settings"
-        if (onSettings) refreshSettings() else buildHome()
+        home.visibility = if (tab == 0) View.VISIBLE else View.GONE
+        askPage.visibility = if (tab == 1) View.VISIBLE else View.GONE
+        settingsPage.visibility = if (tab == 2) View.VISIBLE else View.GONE
+        pageGreeting.text = when (tab) { 0 -> greeting(); 1 -> "Your messages"; else -> "Make it yours" }
+        pageTitle.text = when (tab) { 0 -> "Quiet Phone"; 1 -> "Ask"; else -> "Settings" }
+        buildNav()
+        when (tab) { 0 -> buildHome(); 1 -> buildAsk(); else -> refreshSettings() }
     }
 
     // ------------------------------------------------------------------ building blocks
@@ -120,9 +174,28 @@ class MainActivity : Activity() {
 
     private fun card(color: Int = surface, stroke: Int? = line): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(color, 20, stroke)
-        setPadding(dp(18), dp(16), dp(18), dp(16))
-        layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(12) }
+        background = rounded(color, 24, stroke)
+        if (color == surface) elevation = dp(1).toFloat()
+        setPadding(dp(18), dp(18), dp(18), dp(18))
+        layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(14) }
+    }
+
+    /** A soft round badge with an emoji in it. */
+    private fun iconBubble(emoji: String, tint: Int = accentSoft, size: Int = 40) = TextView(this).apply {
+        text = emoji; textSize = size * 0.42f; gravity = Gravity.CENTER
+        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(tint) }
+        layoutParams = LinearLayout.LayoutParams(dp(size), dp(size)).apply { rightMargin = dp(14) }
+    }
+
+    /** Icon, title and one line under it, used at the top of cards. */
+    private fun cardHeader(emoji: String, title: String, sub: String?, tint: Int = accentSoft): LinearLayout {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        row.addView(iconBubble(emoji, tint))
+        val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        t.addView(text(title, 17f, ink, bold = true))
+        if (sub != null) t.addView(text(sub, 14f, muted, top = 2))
+        row.addView(t, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        return row
     }
 
     private fun text(t: String, size: Float = 15f, color: Int = ink, bold: Boolean = false, top: Int = 0) =
@@ -153,7 +226,7 @@ class MainActivity : Activity() {
     private fun input(value: String, lines: Int, hintText: String = "") = EditText(this).apply {
         setText(value); hint = hintText; minLines = lines; textSize = 15f; setTextColor(ink)
         gravity = Gravity.TOP or Gravity.START
-        background = rounded(Color.parseColor("#FAF9F7"), 14, line)
+        background = rounded(Color.parseColor("#FAF9FD"), 14, line)
         setPadding(dp(14), dp(12), dp(14), dp(12))
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
     }
@@ -162,10 +235,10 @@ class MainActivity : Activity() {
         text = t; textSize = 15f; setTextColor(ink); isChecked = checked
         thumbTintList = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(accent, Color.parseColor("#BDB8B0")))
+            intArrayOf(accent, Color.parseColor("#C4BFD0")))
         trackTintList = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(Color.parseColor("#8FBDB6"), line))
+            intArrayOf(Color.parseColor("#B9B1EE"), line))
         setPadding(0, dp(8), 0, dp(8))
     }
 
@@ -231,9 +304,9 @@ class MainActivity : Activity() {
         val c = card()
         val left = Breaks.left(settings)
         val mins = settings.breakMinutes
-        c.addView(text("Instagram and Facebook break", 16f, ink, bold = true))
         if (Breaks.active(settings)) {
-            c.addView(text("They're open until ${Breaks.endText(settings)}. After that they close again.", 14f, muted, top = 2))
+            c.addView(cardHeader("☕", "You're on a break",
+                "Instagram and Facebook are open until ${Breaks.endText(settings)}.", Color.parseColor("#FDE8DD")))
             val end = pill("End break now", false) {
                 settings.breakUntil = 0L
                 buildHome()
@@ -243,11 +316,11 @@ class MainActivity : Activity() {
             return c
         }
         val plural = if (left == 1) "break" else "breaks"
-        c.addView(text("$left $plural left today, $mins minutes each, from ${Focus.clock(settings.breakAfter)}.",
-            14f, muted, top = 2))
+        c.addView(cardHeader("☕", "Instagram and Facebook break",
+            "$left $plural left today, $mins minutes each, any time you like.", Color.parseColor("#FDE8DD")))
         val why = Breaks.whyNot(settings)
         if (why != null) {
-            c.addView(text(why, 14f, warn, top = 8))
+            c.addView(text(why, 14f, warn, top = 12))
         } else {
             val go = primary("Start a $mins-minute break") {
                 val endText = SimpleDateFormat("h:mm a", Locale.getDefault())
@@ -276,11 +349,14 @@ class MainActivity : Activity() {
 
         // Hero card
         val hero = card(accent, null)
-        hero.background = gradient(Color.parseColor("#1F6F66"), Color.parseColor("#2F8F80"), 24)
+        hero.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor("#2B2766"), Color.parseColor("#6A52C0"), Color.parseColor("#E9967A"))
+        ).apply { cornerRadius = dp(28).toFloat() }
+        hero.elevation = dp(4).toFloat()
         hero.setPadding(dp(20), dp(20), dp(20), dp(20))
         val heroTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val heroText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        heroText.addView(text(if (focus) "Focus is on" else "Right now", 13f, Color.parseColor("#BFE0DA"), bold = true))
+        heroText.addView(text(if (focus) "FOCUS IS ON" else "RIGHT NOW", 12f, Color.parseColor("#D9D2FF"), bold = true).apply { letterSpacing = 0.1f })
         heroText.addView(text(
             when {
                 waiting.size == 1 -> "1 message needs you"
@@ -297,17 +373,28 @@ class MainActivity : Activity() {
             settings.focusOn -> "Focus hours start at ${Focus.clock(settings.focusStart)}."
             else -> "Instagram and Facebook are closed. Your messages are sorted here."
         }
-        hero.addView(text(sub, 14f, Color.parseColor("#DDEFEB"), top = 6))
+        hero.addView(text(sub, 15f, Color.parseColor("#F1EDFF"), top = 8))
         if (focus) {
             val f = Focus.progress(settings)
             if (f > 0f) {
                 hero.addView(progressBar(f))
-                hero.addView(text(Focus.remainingText(settings), 13f, Color.parseColor("#DDEFEB"), top = 6))
+                hero.addView(text(Focus.remainingText(settings), 13f, Color.parseColor("#F1EDFF"), top = 6))
             }
         }
         home.addView(hero)
 
-        home.addView(askCard())
+        // Ask shortcut
+        val askBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = RippleDrawable(ColorStateList.valueOf(Color.parseColor("#1A5B4FC4")), rounded(surface, 100, line), null)
+            elevation = dp(1).toFloat()
+            setPadding(dp(18), dp(14), dp(18), dp(14)); isClickable = true
+            setOnClickListener { tab = 1; show(); scroll.scrollTo(0, 0) }
+        }
+        askBar.addView(ImageView(this).apply { setImageResource(R.drawable.ic_nav_ask); setColorFilter(accent) },
+            LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(12) })
+        askBar.addView(text("Ask: who messaged me on Instagram?", 15f, muted))
+        home.addView(askBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(14) })
 
         // Numbers for today
         val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -315,7 +402,7 @@ class MainActivity : Activity() {
         stats.addView(Space(this), LinearLayout.LayoutParams(dp(10), 1))
         stats.addView(statTile(later.size, "can wait", ink))
         stats.addView(Space(this), LinearLayout.LayoutParams(dp(10), 1))
-        stats.addView(statTile(Stats.blockedToday(this), "distractions\nstopped today", Color.parseColor("#B5541C")))
+        stats.addView(statTile(Stats.blockedToday(this), "stopped\ntoday", peach))
         home.addView(stats, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
         // Setup problems, if any
@@ -324,7 +411,7 @@ class MainActivity : Activity() {
             val w = card(warnSoft, null)
             w.addView(text("Finish setting up", 16f, warn, bold = true))
             problems.forEach { w.addView(text(it, 14f, warn, top = 4)) }
-            val open = pill("Open settings", false) { onSettings = true; show() }
+            val open = pill("Open settings", false) { tab = 2; show(); scroll.scrollTo(0, 0) }
             open.layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) }
             w.addView(open)
             home.addView(w)
@@ -333,8 +420,7 @@ class MainActivity : Activity() {
         // Focus now
         if (!focus) {
             val fc = card()
-            fc.addView(text("Need a quiet stretch?", 16f, ink, bold = true))
-            fc.addView(text("Lock everything except your allowed apps, starting now.", 14f, muted, top = 2))
+            fc.addView(cardHeader("🌙", "Need a quiet stretch?", "Lock everything except your allowed apps, from now."))
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(12), 0, 0) }
             listOf(30 to "30 min", 60 to "1 hour", 120 to "2 hours").forEachIndexed { i, (mins, label) ->
                 if (i > 0) row.addView(Space(this), LinearLayout.LayoutParams(dp(8), 1))
@@ -350,7 +436,7 @@ class MainActivity : Activity() {
         // Tabs (segmented)
         val seg = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = rounded(Color.parseColor("#E9E5DE"), 100)
+            background = rounded(Color.parseColor("#ECE8F3"), 100)
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         fun segBtn(label: String, selected: Boolean, onClick: () -> Unit) = TextView(this).apply {
@@ -371,7 +457,7 @@ class MainActivity : Activity() {
         if (items.isEmpty()) {
             val empty = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(28), 0, dp(28)) }
             empty.addView(ImageView(this).apply {
-                setImageResource(R.drawable.ic_stat_quiet); setColorFilter(Color.parseColor("#C9C3B9"))
+                setImageResource(R.drawable.ic_stat_quiet); setColorFilter(Color.parseColor("#C9C3DA"))
             }, LinearLayout.LayoutParams(dp(56), dp(56)))
             empty.addView(text(if (showHeld) "Nothing waiting." else "Nothing important right now.", 15f, muted, top = 8))
             home.addView(empty, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -388,10 +474,23 @@ class MainActivity : Activity() {
 
     private var lastAnswer: String? = null
 
+    private fun buildAsk() {
+        askPage.removeAllViews()
+        askPage.addView(askCard())
+        val tips = card(accentSoft, null)
+        tips.addView(text("Try asking", 15f, accent, bold = true))
+        listOf("Who messaged me yesterday?", "Anything from Ammu today?", "What did I miss on WhatsApp this week?",
+            "Anything on Messenger in the last hour?").forEach { q ->
+            tips.addView(text("“$q”", 14f, ink, top = 8))
+        }
+        tips.addView(text("bKash, bank messages, codes and PINs are never kept, so they never show here.", 13f, muted, top = 12))
+        askPage.addView(tips)
+    }
+
     /** "Ask about your messages": answered on the phone, or by Claude if Claude sorting is on. */
     private fun askCard(): View {
         val c = card()
-        c.addView(text("Ask about your messages", 16f, ink, bold = true))
+        c.addView(cardHeader("💬", "Ask about your messages", "Plain questions work best."))
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val box = input("", 1, "Who messaged me on Instagram?")
         box.setSingleLine(true)
@@ -449,7 +548,7 @@ class MainActivity : Activity() {
         val avatar = text(m.title.trim().take(1).uppercase().ifEmpty { "?" }, 18f, Color.WHITE, bold = true)
         avatar.gravity = Gravity.CENTER
         avatar.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(appC) }
-        top.addView(avatar, LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(12) })
+        top.addView(avatar, LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(12) })
         val names = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         names.addView(text(m.title, 16f, ink, bold = true))
         names.addView(text("${m.app} · ${fmt.format(Date(m.time))}", 12f, muted))
@@ -499,6 +598,29 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------------ settings
 
+    /** A settings card that opens and closes when you tap its title. */
+    private fun section(emoji: String, title: String, sub: String, content: LinearLayout, open: Boolean = false): View {
+        val outer = card()
+        val head = cardHeader(emoji, title, sub)
+        val chevron = text(if (open) "⌃" else "⌄", 20f, muted)
+        head.addView(chevron)
+        head.isClickable = true
+        head.background = RippleDrawable(ColorStateList.valueOf(Color.parseColor("#145B4FC4")), null, rounded(Color.WHITE, 16))
+        outer.addView(head)
+        content.background = null
+        content.elevation = 0f
+        content.setPadding(0, dp(14), 0, 0)
+        content.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+        content.visibility = if (open) View.VISIBLE else View.GONE
+        outer.addView(content)
+        head.setOnClickListener {
+            val show = content.visibility != View.VISIBLE
+            content.visibility = if (show) View.VISIBLE else View.GONE
+            chevron.text = if (show) "⌃" else "⌄"
+        }
+        return outer
+    }
+
     private fun timeRow(label: String): LinearLayout {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -517,9 +639,10 @@ class MainActivity : Activity() {
         lockBanner.background = rounded(warnSoft, 16)
         lockBanner.setPadding(dp(16), dp(12), dp(16), dp(12))
         p.addView(lockBanner, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(12) })
+        p.addView(text("Tap a section to open it. Your changes are kept when you tap Save changes at the bottom.",
+            14f, muted).apply { setPadding(dp(4), 0, dp(4), dp(14)) })
 
         // ---- Focus hours
-        p.addView(sectionTitle("Focus hours"))
         val focusCard = card()
         val focusSwitch = switchRow("Lock the phone during focus hours", settings.focusOn)
         focusCard.addView(focusSwitch)
@@ -547,10 +670,9 @@ class MainActivity : Activity() {
         focusCard.addView(endRow)
         focusCard.addView(summary)
         showTimes()
-        p.addView(focusCard)
+        p.addView(section("🌙", "Focus hours", "Lock the phone at set times every day", focusCard))
 
         // ---- Allowed apps
-        p.addView(sectionTitle("Apps allowed during focus hours"))
         val appsCard = card()
         appsCard.addView(text("Quiet Phone, your Phone app, the home screen and the keyboard always work. " +
             "Everything else, including Settings and the Play Store, closes until focus hours end.", 14f, muted))
@@ -568,10 +690,9 @@ class MainActivity : Activity() {
                 appChecks[pkg] = cb
                 appsCard.addView(cb)
             }
-        p.addView(appsCard)
+        p.addView(section("✅", "Allowed apps", "Apps that still open during focus", appsCard))
 
         // ---- Blocking and protection
-        p.addView(sectionTitle("Blocking and protection"))
         val protectCard = card()
         blockSwitch = switchRow("Block Instagram and Facebook all day", settings.blockApps)
         protectCard.addView(blockSwitch)
@@ -585,17 +706,15 @@ class MainActivity : Activity() {
         val adminBtn = pill("Make uninstalling harder", false) { askDeviceAdmin() }
         adminBtn.layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(10) }
         protectCard.addView(adminBtn)
-        p.addView(protectCard)
+        p.addView(section("🛡️", "Blocking and protection", "Instagram, Facebook and uninstall guard", protectCard))
 
         // ---- Breaks
-        p.addView(sectionTitle("Short breaks"))
         val breakCard = card()
         val breaksSwitch = switchRow("Allow short Instagram and Facebook breaks", settings.breaksOn)
         breakCard.addView(breaksSwitch)
         breakCard.addView(text("You start a break yourself from the home page. Breaks never work during focus.", 13f, muted))
         var bMinutes = settings.breakMinutes
         var bCount = settings.breaksPerDay
-        var bAfter = settings.breakAfter
         val choicePills = mutableListOf<View>()
         fun choiceRow(label: String, options: List<Int>, suffix: String, get: () -> Int, set: (Int) -> Unit): View {
             val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(12), 0, 0) }
@@ -617,20 +736,10 @@ class MainActivity : Activity() {
         }
         breakCard.addView(choiceRow("Minutes per break", listOf(5, 10, 15), " min", { bMinutes }, { bMinutes = it }))
         breakCard.addView(choiceRow("Breaks per day", listOf(1, 2, 3, 4, 5), "", { bCount }, { bCount = it }))
-        val afterRow = timeRow("Breaks allowed after")
-        fun showAfter() { (afterRow.getChildAt(1) as TextView).text = Focus.clock(bAfter) }
-        afterRow.setOnClickListener {
-            TimePickerDialog(this, R.style.SpinnerTimeDialog,
-                { _, h, m -> bAfter = h * 60 + m; showAfter() }, bAfter / 60, bAfter % 60, false).show()
-        }
-        showAfter()
-        breakCard.addView(divider().apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(1)).apply { topMargin = dp(12) } })
-        breakCard.addView(afterRow)
-        breakCard.addView(text("While protection is on, you can only make breaks stricter: shorter, fewer or later.", 13f, muted))
-        p.addView(breakCard)
+        breakCard.addView(text("While protection is on, you can only make breaks stricter: shorter or fewer.", 13f, muted))
+        p.addView(section("☕", "Short breaks", "A few minutes of Instagram and Facebook", breakCard))
 
         // ---- Money apps and codes
-        p.addView(sectionTitle("Never touched"))
         val moneyCard = card()
         moneyCard.addView(text("Quiet Phone never reads, keeps, shows or sends anything from money apps, and never " +
             "touches them on screen, not even during focus. Codes, PINs and money alerts from any app are left alone too.",
@@ -640,10 +749,9 @@ class MainActivity : Activity() {
         moneyCard.addView(text("Add more (one name per line, like your bank or a sender)", 14f, muted, top = 14))
         val extraWords = input(settings.extraBlockedWords, 3, "Dutch-Bangla\nBRAC")
         moneyCard.addView(extraWords)
-        p.addView(moneyCard)
+        p.addView(section("🔒", "Never touched", "bKash, banks, codes and PINs stay out", moneyCard))
 
         // ---- What matters
-        p.addView(sectionTitle("What matters to you"))
         val rulesCard = card()
         rulesCard.addView(text("In your own words", 14f, muted))
         val rules = input(settings.rules, 5)
@@ -651,10 +759,9 @@ class MainActivity : Activity() {
         rulesCard.addView(text("Always important (one name per line)", 14f, muted, top = 14))
         val vips = input(settings.vipNames, 3, "Ammu\nAbbu")
         rulesCard.addView(vips)
-        p.addView(rulesCard)
+        p.addView(section("⭐", "What matters to you", "Your rules and important people", rulesCard))
 
         // ---- Claude
-        p.addView(sectionTitle("Claude sorting"))
         val claudeCard = card()
         val useClaude = switchRow("Let Claude sort the rest", settings.useClaude)
         claudeCard.addView(useClaude)
@@ -664,12 +771,11 @@ class MainActivity : Activity() {
         claudeCard.addView(key)
         val model = input(settings.model, 1, "Model")
         claudeCard.addView(model)
-        p.addView(claudeCard)
+        p.addView(section("✨", "Claude sorting", "Optional, needs your own API key", claudeCard))
 
         // ---- Permissions
-        p.addView(sectionTitle("Permissions"))
         permissionsBox = card()
-        p.addView(permissionsBox)
+        p.addView(section("⚙️", "Permissions", "What Android lets Quiet Phone do", permissionsBox))
 
         // ---- Save
         fun save() {
@@ -688,18 +794,16 @@ class MainActivity : Activity() {
             if (settings.protectionActive()) {
                 // Protected: breaks can only get stricter.
                 val loosened = (breaksSwitch.isChecked && !settings.breaksOn) || bMinutes > settings.breakMinutes ||
-                    bCount > settings.breaksPerDay || bAfter < settings.breakAfter
+                    bCount > settings.breaksPerDay
                 settings.breaksOn = settings.breaksOn && breaksSwitch.isChecked
                 settings.breakMinutes = minOf(bMinutes, settings.breakMinutes)
                 settings.breaksPerDay = minOf(bCount, settings.breaksPerDay)
-                settings.breakAfter = maxOf(bAfter, settings.breakAfter)
                 if (loosened) Toast.makeText(this,
                     "Protection is on, so breaks can only get stricter. Looser changes weren't saved.", Toast.LENGTH_LONG).show()
             } else {
                 settings.breaksOn = breaksSwitch.isChecked
                 settings.breakMinutes = bMinutes
                 settings.breaksPerDay = bCount
-                settings.breakAfter = bAfter
             }
             if (protectSwitch.isChecked) {
                 settings.protectOn = true
@@ -711,7 +815,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
             refreshSettings()
         }
-        val saveBtn = primary("Save") {
+        val saveBtn = primary("Save changes") {
             val timesChanged = start != settings.focusStart || end != settings.focusEnd || !settings.focusOn
             if (focusSwitch.isChecked && timesChanged) {
                 val startsNow = Focus.isActive(true, start, end)
@@ -731,7 +835,7 @@ class MainActivity : Activity() {
         lockables += listOf<View>(focusSwitch, startRow, endRow, blockSwitch, protectSwitch, adminBtn, rules, vips,
             useClaude, key, model, saveBtn)
         lockables += appChecks.values
-        lockables += listOf<View>(breaksSwitch, afterRow, extraWords)
+        lockables += listOf<View>(breaksSwitch, extraWords)
         lockables += choicePills
     }
 

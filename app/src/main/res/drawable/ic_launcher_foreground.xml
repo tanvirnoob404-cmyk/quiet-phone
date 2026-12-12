@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A crescent moon with two small stars: your phone, gone quiet. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- A glowing crescent moon and three small stars. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:translateX="3" android:translateY="-1">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M48.92,34.22 A22,22 0 1,0 72.58,63.78 A19,19 0 0,1 48.92,34.22 Z" />
-    <path android:fillColor="#F3E6C8"
-        android:pathData="M74,31.5 L75.3,34.7 L78.5,36 L75.3,37.3 L74,40.5 L72.7,37.3 L69.5,36 L72.7,34.7 Z" />
-    <path android:fillColor="#F3E6C8"
-        android:pathData="M78,48 A2,2 0 1,1 82,48 A2,2 0 1,1 78,48 Z" />
-    </group>
+    <path android:pathData="M22,54 A30,30 0 1,0 82,54 A30,30 0 1,0 22,54 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="52" android:centerY="54" android:gradientRadius="30">
+                <item android:offset="0" android:color="#73FFE9C7" />
+                <item android:offset="1" android:color="#00FFE9C7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFF4DE" android:pathData="M47.16,37.21 A19,19 0 1,0 68.29,61.16 A16,16 0 0,1 47.16,37.21 Z" />
+    <path android:fillColor="#FFF4DE" android:pathData="M72,30.5 Q72.99,35.01 77.5,36 Q72.99,36.99 72,41.5 Q71.01,36.99 66.5,36 Q71.01,35.01 72,30.5 Z" />
+    <path android:fillColor="#FFE2C4" android:pathData="M79,49 Q79.54,51.46 82,52 Q79.54,52.54 79,55 Q78.46,52.54 76,52 Q78.46,51.46 79,49 Z" />
+    <path android:fillColor="#FFE2C4" android:pathData="M33,35.8 Q33.396,37.604 35.2,38 Q33.396,38.396 33,40.2 Q32.604,38.396 30.8,38 Q32.604,37.604 33,35.8 Z" />
 </vector>

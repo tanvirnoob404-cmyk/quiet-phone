@@ -91,5 +91,13 @@ so only Quiet Phone's own alerts make a sound.
 - Messenger is no longer blocked all day, and messenger.com opens in the browser. Only Instagram and Facebook stay blocked.
 - During focus hours Messenger closes like any other app, unless you tick it under Apps allowed during focus hours.
 
+## Version 0.12
+
+- New look: dusk colours, softer cards, and a bar at the bottom with Today, Ask and Settings.
+- New icon: a glowing crescent moon over a dusk sky and hills.
+- Settings are grouped into sections that open when you tap them.
+- Breaks work at any time of day. You still choose how many a day and how long.
+- Fixes text running under the status bar on Android 15.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.
