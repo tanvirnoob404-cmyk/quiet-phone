@@ -266,6 +266,8 @@ class MainActivity : Activity() {
         }
         home.addView(hero)
 
+        home.addView(askCard())
+
         // Numbers for today
         val stats = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         stats.addView(statTile(waiting.size, "need you", accent))
@@ -338,6 +340,44 @@ class MainActivity : Activity() {
             topMargin = dp(8); gravity = Gravity.CENTER_HORIZONTAL
         }
         home.addView(clear)
+    }
+
+    private var lastAnswer: String? = null
+
+    /** "Ask about your messages": answered on the phone, or by Claude if Claude sorting is on. */
+    private fun askCard(): View {
+        val c = card()
+        c.addView(text("Ask about your messages", 16f, ink, bold = true))
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val box = input("", 1, "Who messaged me on Instagram?")
+        box.setSingleLine(true)
+        row.addView(box, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { rightMargin = dp(8); topMargin = dp(8) })
+        val answer = text(lastAnswer ?: "", 15f, ink, top = 12)
+        answer.visibility = if (lastAnswer == null) View.GONE else View.VISIBLE
+        fun ask(q: String) {
+            if (q.isBlank()) return
+            box.setText(q)
+            answer.visibility = View.VISIBLE
+            answer.setTextColor(muted)
+            answer.text = "Looking…"
+            Thread {
+                val a = Ask.answer(applicationContext, q)
+                runOnUiThread { lastAnswer = a; answer.setTextColor(ink); answer.text = a }
+            }.start()
+        }
+        row.addView(pill("Ask", true) { ask(box.text.toString()) }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+        c.addView(row)
+        val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
+        listOf("Who messaged me today?", "Anything on Instagram?", "Anything important?").forEachIndexed { i, q ->
+            if (i > 0) chips.addView(Space(this), LinearLayout.LayoutParams(dp(6), 1))
+            chips.addView(pill(q, false) { ask(q) }.apply { textSize = 12f; setPadding(dp(10), dp(6), dp(10), dp(6)) })
+        }
+        c.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
+        c.addView(answer)
+        val how = if (settings.useClaude && settings.apiKey.isNotBlank()) "Claude answers, using your saved messages."
+            else "Answered on your phone. Nothing is sent anywhere."
+        c.addView(text(how, 12f, muted, top = 10))
+        return c
     }
 
     private fun confirmClear() {

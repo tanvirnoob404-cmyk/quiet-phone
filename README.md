@@ -68,5 +68,10 @@ so only Quiet Phone's own alerts make a sound.
   (need you, can wait, distractions stopped today), a "Focus now" card for 30 minutes, 1 hour or 2 hours,
   a segmented Important / Can wait switch, and message cards with a coloured initial for each app.
 
+## Version 0.8
+- **Ask:** type a question like "who messaged me on Instagram today?" or "did Arman message me?".
+  Answered on the phone from the messages Quiet Phone kept (which app, today / yesterday / last hour / this week,
+  who, how many). If Claude sorting is on, Claude answers instead, using up to a week of kept messages.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.
