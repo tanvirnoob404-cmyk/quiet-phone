@@ -34,16 +34,18 @@ import java.util.concurrent.TimeUnit
 class MainActivity : Activity() {
 
     // Colours
-    private val bg = Color.parseColor("#F6F4FB")
-    private val surface = Color.WHITE
-    private val ink = Color.parseColor("#1E1B2E")
-    private val muted = Color.parseColor("#6D6880")
-    private val accent = Color.parseColor("#5B4FC4")
-    private val accentSoft = Color.parseColor("#ECE9FB")
-    private val peach = Color.parseColor("#E98E6B")
-    private val warn = Color.parseColor("#9A5B13")
-    private val warnSoft = Color.parseColor("#FDF1DE")
-    private val line = Color.parseColor("#ECE8F3")
+    // Paper and ink, like an e-ink screen.
+    private val bg = Color.parseColor("#ECE7DB")
+    private val surface = Color.parseColor("#F7F4EC")
+    private val ink = Color.parseColor("#141414")
+    private val muted = Color.parseColor("#6B675E")
+    private val accent = Color.parseColor("#141414")
+    private val accentSoft = Color.parseColor("#E2DDD0")
+    private val peach = Color.parseColor("#141414")
+    private val warn = Color.parseColor("#8A4B0F")
+    private val warnSoft = Color.parseColor("#F5E6CC")
+    private val line = Color.parseColor("#141414")
+    private val faint = Color.parseColor("#B8B2A5")
 
     private lateinit var settings: Settings
     private lateinit var home: LinearLayout
@@ -86,14 +88,13 @@ class MainActivity : Activity() {
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         pageGreeting = text(greeting(), 14f, muted)
         titles.addView(pageGreeting)
-        pageTitle = text("Quiet Phone", 30f, ink, bold = true)
+        pageTitle = text("Quiet Phone", 32f, ink, bold = true).apply { typeface = Typeface.create("sans-serif-black", Typeface.NORMAL) }
         titles.addView(pageTitle)
         header.addView(titles, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         val badge = FrameLayout(this).apply {
-            background = gradient(Color.parseColor("#2B2766"), Color.parseColor("#6A52C0"), 100)
-            elevation = dp(3).toFloat()
+            background = rounded(ink, 14)
         }
-        badge.addView(ImageView(this).apply { setImageResource(R.drawable.ic_launcher_foreground) },
+        badge.addView(ImageView(this).apply { setImageResource(R.drawable.ic_launcher_monochrome); setColorFilter(surface) },
             FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         header.addView(badge, LinearLayout.LayoutParams(dp(48), dp(48)))
         page.addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(20) })
@@ -112,8 +113,7 @@ class MainActivity : Activity() {
         }
         nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = rounded(surface, 28, line)
-            elevation = dp(8).toFloat()
+            background = rounded(surface, 18, line)
             setPadding(dp(6), dp(6), dp(6), dp(6))
         }
         val root = LinearLayout(this).apply {
@@ -136,15 +136,15 @@ class MainActivity : Activity() {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
                 setPadding(0, dp(10), 0, dp(10))
-                background = RippleDrawable(ColorStateList.valueOf(Color.parseColor("#1A5B4FC4")),
-                    if (on) rounded(accentSoft, 22) else rounded(Color.TRANSPARENT, 22), rounded(Color.WHITE, 22))
+                background = RippleDrawable(ColorStateList.valueOf(Color.parseColor("#22000000")),
+                    if (on) rounded(ink, 12) else rounded(Color.TRANSPARENT, 12), rounded(Color.WHITE, 12))
                 isClickable = true
                 setOnClickListener { if (tab != i) { tab = i; show(); scroll.scrollTo(0, 0) } }
             }
             item.addView(ImageView(this).apply {
-                setImageResource(icon); setColorFilter(if (on) accent else muted)
+                setImageResource(icon); setColorFilter(if (on) surface else muted)
             }, LinearLayout.LayoutParams(dp(22), dp(22)))
-            if (on) item.addView(text(label, 14f, accent, bold = true).apply { setPadding(dp(8), 0, 0, 0) })
+            if (on) item.addView(text(label, 14f, surface, bold = true).apply { setPadding(dp(8), 0, 0, 0) })
             nav.addView(item, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         }
     }
@@ -168,14 +168,13 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ building blocks
 
     private fun rounded(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
-        setColor(color); cornerRadius = dp(radius).toFloat()
-        if (stroke != null) setStroke(dp(1), stroke)
+        setColor(color); cornerRadius = dp(minOf(radius, 18)).toFloat()
+        if (stroke != null) setStroke(dp(2), stroke)
     }
 
     private fun card(color: Int = surface, stroke: Int? = line): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(color, 24, stroke)
-        if (color == surface) elevation = dp(1).toFloat()
+        background = rounded(color, 18, stroke)
         setPadding(dp(18), dp(18), dp(18), dp(18))
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(14) }
     }
@@ -190,7 +189,6 @@ class MainActivity : Activity() {
     /** Icon, title and one line under it, used at the top of cards. */
     private fun cardHeader(emoji: String, title: String, sub: String?, tint: Int = accentSoft): LinearLayout {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        row.addView(iconBubble(emoji, tint))
         val t = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         t.addView(text(title, 17f, ink, bold = true))
         if (sub != null) t.addView(text(sub, 14f, muted, top = 2))
@@ -201,16 +199,16 @@ class MainActivity : Activity() {
     private fun text(t: String, size: Float = 15f, color: Int = ink, bold: Boolean = false, top: Int = 0) =
         TextView(this).apply {
             text = t; textSize = size; setTextColor(color)
-            if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            if (bold) typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setLineSpacing(0f, 1.15f)
             setPadding(0, dp(top), 0, 0)
         }
 
     private fun pill(t: String, filled: Boolean, onClick: () -> Unit) = TextView(this).apply {
         text = t; textSize = 14f; gravity = Gravity.CENTER
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        setTextColor(if (filled) Color.WHITE else accent)
-        val shape = rounded(if (filled) accent else surface, 100, if (filled) null else line)
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        setTextColor(if (filled) surface else ink)
+        val shape = rounded(if (filled) ink else surface, 12, line)
         background = RippleDrawable(ColorStateList.valueOf(Color.parseColor("#22000000")), shape, null)
         setPadding(dp(16), dp(9), dp(16), dp(9))
         isClickable = true
@@ -226,19 +224,29 @@ class MainActivity : Activity() {
     private fun input(value: String, lines: Int, hintText: String = "") = EditText(this).apply {
         setText(value); hint = hintText; minLines = lines; textSize = 15f; setTextColor(ink)
         gravity = Gravity.TOP or Gravity.START
-        background = rounded(Color.parseColor("#FAF9FD"), 14, line)
-        setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = doubleBorder()
+        setPadding(dp(16), dp(14), dp(16), dp(14))
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) }
+    }
+
+    /** Two thin black outlines with a gap, like the text box in the screenshots. */
+    private fun doubleBorder(): android.graphics.drawable.Drawable {
+        val outer = rounded(surface, 14, ink)
+        val inner = GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(10).toFloat(); setStroke(dp(1), ink) }
+        return android.graphics.drawable.LayerDrawable(arrayOf(outer, inner)).apply {
+            setLayerInset(1, dp(4), dp(4), dp(4), dp(4))
+        }
     }
 
     private fun switchRow(t: String, checked: Boolean) = Switch(this).apply {
         text = t; textSize = 15f; setTextColor(ink); isChecked = checked
         thumbTintList = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(accent, Color.parseColor("#C4BFD0")))
+            intArrayOf(Color.WHITE, Color.WHITE))
         trackTintList = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(Color.parseColor("#B9B1EE"), line))
+            intArrayOf(ink, faint))
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
         setPadding(0, dp(8), 0, dp(8))
     }
 
@@ -265,9 +273,9 @@ class MainActivity : Activity() {
     /** A thin rounded bar filled to [fraction]. */
     private fun progressBar(fraction: Float): View {
         val track = FrameLayout(this)
-        track.background = rounded(Color.parseColor("#33FFFFFF"), 100)
+        track.background = rounded(accentSoft, 100, ink)
         val fill = View(this)
-        fill.background = rounded(Color.WHITE, 100)
+        fill.background = rounded(ink, 100)
         track.addView(fill, FrameLayout.LayoutParams(0, MATCH_PARENT))
         track.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(8)).apply { topMargin = dp(14) }
         track.post { fill.layoutParams = FrameLayout.LayoutParams((track.width * fraction).toInt(), MATCH_PARENT) }
@@ -339,6 +347,53 @@ class MainActivity : Activity() {
         return c
     }
 
+    /** Small black label, like NEEDS ATTENTION on the e-ink screen. */
+    private fun tag(t: String) = TextView(this).apply {
+        text = t; textSize = 11f; setTextColor(surface); letterSpacing = 0.08f
+        typeface = Typeface.create("monospace", Typeface.BOLD)
+        background = rounded(ink, 6)
+        setPadding(dp(8), dp(3), dp(8), dp(3))
+        layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
+    }
+
+    private fun statusScreen(needYou: Int, focus: Boolean): View {
+        val synced = "synced " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val loud = needYou > 0
+        val device = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(Color.parseColor("#FBFAF6"), 18, ink)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+        }
+        val screen = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(if (loud) ink else Color.parseColor("#E9E6DD"), 10, if (loud) null else faint)
+            setPadding(dp(18), dp(18), dp(18), dp(12))
+        }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val fg = if (loud) Color.WHITE else ink
+        row.addView(ImageView(this).apply {
+            setImageResource(if (loud) R.drawable.ic_bell else R.drawable.ic_launcher_monochrome); setColorFilter(fg)
+        }, LinearLayout.LayoutParams(dp(if (loud) 52 else 72), dp(if (loud) 52 else 72)).apply { rightMargin = dp(12) })
+        val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        words.addView(text(if (loud) "Needs\nattention" else "All quiet", 30f, fg).apply {
+            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL); setLineSpacing(0f, 0.95f)
+        })
+        words.addView(text(
+            if (loud) "$needYou need${if (needYou == 1) "s" else ""} you now"
+            else if (focus) "Nothing important. Focus is on, so rest easy."
+            else "No important texts or emails. Don't fret.", 16f, fg, top = 4))
+        row.addView(words, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        screen.addView(row)
+        screen.addView(text(synced, 11f, if (loud) faint else muted, top = 8).apply {
+            typeface = Typeface.MONOSPACE; gravity = Gravity.END
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        device.addView(screen)
+        device.addView(View(this).apply { background = rounded(ink, 4) },
+            LinearLayout.LayoutParams(dp(56), dp(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(8) })
+        device.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(14) }
+        return device
+    }
+
     private fun buildHome() {
         home.removeAllViews()
         val all = HeldStore(this).all()
@@ -347,51 +402,26 @@ class MainActivity : Activity() {
         val later = all.filter { it.verdict != Verdict.IMPORTANT.name }
         val focus = Focus.isActive(settings)
 
-        // Hero card
-        val hero = card(accent, null)
-        hero.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.parseColor("#2B2766"), Color.parseColor("#6A52C0"), Color.parseColor("#E9967A"))
-        ).apply { cornerRadius = dp(28).toFloat() }
-        hero.elevation = dp(4).toFloat()
-        hero.setPadding(dp(20), dp(20), dp(20), dp(20))
-        val heroTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val heroText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        heroText.addView(text(if (focus) "FOCUS IS ON" else "RIGHT NOW", 12f, Color.parseColor("#D9D2FF"), bold = true).apply { letterSpacing = 0.1f })
-        heroText.addView(text(
-            when {
-                waiting.size == 1 -> "1 message needs you"
-                waiting.size > 1 -> "${waiting.size} messages need you"
-                else -> "All quiet"
-            }, 26f, Color.WHITE, bold = true, top = 2))
-        heroTop.addView(heroText, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        heroTop.addView(ImageView(this).apply { setImageResource(R.drawable.ic_launcher_foreground) },
-            LinearLayout.LayoutParams(dp(72), dp(72)))
-        hero.addView(heroTop)
-        val sub = when {
-            focus -> "Until ${Focus.endText(settings)}. Only what matters gets through."
-            Breaks.active(settings) -> "On a break. Instagram and Facebook close at ${Breaks.endText(settings)}."
-            settings.focusOn -> "Focus hours start at ${Focus.clock(settings.focusStart)}."
-            else -> "Instagram and Facebook are closed. Your messages are sorted here."
-        }
-        hero.addView(text(sub, 15f, Color.parseColor("#F1EDFF"), top = 8))
+        // Status screen, like a little e-ink display
+        home.addView(statusScreen(waiting.size, focus))
         if (focus) {
             val f = Focus.progress(settings)
-            if (f > 0f) {
-                hero.addView(progressBar(f))
-                hero.addView(text(Focus.remainingText(settings), 13f, Color.parseColor("#F1EDFF"), top = 6))
-            }
+            val fc = card()
+            fc.addView(tag("FOCUS ON"))
+            fc.addView(text("Until ${Focus.endText(settings)}", 22f, ink, bold = true, top = 8))
+            fc.addView(text("Only what matters gets through. ${if (f > 0f) Focus.remainingText(settings) + "." else ""}", 15f, muted, top = 2))
+            if (f > 0f) fc.addView(progressBar(f))
+            home.addView(fc)
         }
-        home.addView(hero)
 
         // Ask shortcut
         val askBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = RippleDrawable(ColorStateList.valueOf(Color.parseColor("#1A5B4FC4")), rounded(surface, 100, line), null)
-            elevation = dp(1).toFloat()
+            background = RippleDrawable(ColorStateList.valueOf(Color.parseColor("#22000000")), rounded(surface, 14, line), null)
             setPadding(dp(18), dp(14), dp(18), dp(14)); isClickable = true
             setOnClickListener { tab = 1; show(); scroll.scrollTo(0, 0) }
         }
-        askBar.addView(ImageView(this).apply { setImageResource(R.drawable.ic_nav_ask); setColorFilter(accent) },
+        askBar.addView(ImageView(this).apply { setImageResource(R.drawable.ic_nav_ask); setColorFilter(ink) },
             LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(12) })
         askBar.addView(text("Ask: who messaged me on Instagram?", 15f, muted))
         home.addView(askBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(14) })
@@ -436,20 +466,20 @@ class MainActivity : Activity() {
         // Tabs (segmented)
         val seg = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = rounded(Color.parseColor("#ECE8F3"), 100)
+            background = rounded(surface, 14, ink)
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         fun segBtn(label: String, selected: Boolean, onClick: () -> Unit) = TextView(this).apply {
             text = label; textSize = 14f; gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(if (selected) ink else muted)
-            if (selected) background = rounded(surface, 100)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setTextColor(if (selected) surface else muted)
+            if (selected) background = rounded(ink, 10)
             setPadding(0, dp(9), 0, dp(9))
             setOnClickListener { onClick() }
         }
-        seg.addView(segBtn("Important · ${importantAll.size}", !showHeld) { showHeld = false; buildHome() },
+        seg.addView(segBtn("Pass · ${importantAll.size}", !showHeld) { showHeld = false; buildHome() },
             LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        seg.addView(segBtn("Can wait · ${later.size}", showHeld) { showHeld = true; buildHome() },
+        seg.addView(segBtn("Wait · ${later.size}", showHeld) { showHeld = true; buildHome() },
             LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         home.addView(seg, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(12) })
 
@@ -457,7 +487,7 @@ class MainActivity : Activity() {
         if (items.isEmpty()) {
             val empty = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(28), 0, dp(28)) }
             empty.addView(ImageView(this).apply {
-                setImageResource(R.drawable.ic_stat_quiet); setColorFilter(Color.parseColor("#C9C3DA"))
+                setImageResource(R.drawable.ic_launcher_monochrome); setColorFilter(faint)
             }, LinearLayout.LayoutParams(dp(56), dp(56)))
             empty.addView(text(if (showHeld) "Nothing waiting." else "Nothing important right now.", 15f, muted, top = 8))
             home.addView(empty, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -541,25 +571,56 @@ class MainActivity : Activity() {
         else -> accent
     }
 
+    private val openRows = mutableSetOf<String>()
+
+    /** One message as a row: app, "Name: message", and PASS or wait. Tap a row to read it all and reply. */
     private fun messageCard(m: Held, fmt: SimpleDateFormat): View {
-        val c = card()
+        val pass = m.verdict == Verdict.IMPORTANT.name
+        val c = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(if (pass) Color.parseColor("#FBFAF6") else surface, 14, if (pass) ink else faint)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) }
+        }
         val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val appC = appColor(m.app)
-        val avatar = text(m.title.trim().take(1).uppercase().ifEmpty { "?" }, 18f, Color.WHITE, bold = true)
-        avatar.gravity = Gravity.CENTER
-        avatar.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(appC) }
-        top.addView(avatar, LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(12) })
+        val square = text(m.app.trim().take(1).uppercase(), 15f, Color.WHITE, bold = true)
+        square.gravity = Gravity.CENTER
+        square.background = rounded(if (pass) appC else Color.parseColor("#C9C4B8"), 9)
+        top.addView(square, LinearLayout.LayoutParams(dp(34), dp(34)).apply { rightMargin = dp(12) })
         val names = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        names.addView(text(m.title, 16f, ink, bold = true))
-        names.addView(text("${m.app} · ${fmt.format(Date(m.time))}", 12f, muted))
+        names.addView(text("${m.app} · ${fmt.format(Date(m.time))}", 12f, if (pass) muted else faint))
+        names.addView(text("${m.title}: ${m.text}".replace("\n", " "), 15f, if (pass) ink else muted, bold = pass).apply {
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        })
         top.addView(names, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        val badge = TextView(this).apply {
+            text = if (pass) "PASS" else "wait"; textSize = 11f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            setTextColor(if (pass) surface else faint)
+            background = rounded(if (pass) ink else Color.TRANSPARENT, 100, if (pass) null else faint)
+            setPadding(dp(10), dp(3), dp(10), dp(3))
+        }
+        top.addView(badge, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = dp(8) })
         c.addView(top)
-        c.addView(text(m.text, 15f, ink, top = 10))
 
+        val detail = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        detail.addView(text(m.title.uppercase(), 20f, ink, top = 10).apply {
+            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+        })
+        detail.addView(text(m.text, 16f, ink, top = 2))
         when {
-            m.reply != null -> c.addView(text("You replied: ${m.reply}", 14f, accent, top = 10))
-            ReplyRegistry.has(m.id) -> c.addView(replyRow(m))
-            else -> c.addView(text("Can't reply to this one from here", 12f, muted, top = 8))
+            m.reply != null -> detail.addView(text("You replied: ${m.reply}", 14f, ink, bold = true, top = 10))
+            ReplyRegistry.has(m.id) -> detail.addView(replyRow(m))
+            else -> detail.addView(text("Can't reply to this one from here", 12f, muted, top = 8))
+        }
+        detail.visibility = if (m.id in openRows) View.VISIBLE else View.GONE
+        c.addView(detail)
+        c.isClickable = true
+        c.setOnClickListener {
+            val open = detail.visibility != View.VISIBLE
+            detail.visibility = if (open) View.VISIBLE else View.GONE
+            if (open) openRows += m.id else openRows -= m.id
         }
         return c
     }
@@ -753,13 +814,30 @@ class MainActivity : Activity() {
 
         // ---- What matters
         val rulesCard = card()
-        rulesCard.addView(text("In your own words", 14f, muted))
+        rulesCard.addView(text("Write it the way you'd tell a friend.", 14f, muted))
         val rules = input(settings.rules, 5)
         rulesCard.addView(rules)
         rulesCard.addView(text("Always important (one name per line)", 14f, muted, top = 14))
         val vips = input(settings.vipNames, 3, "Ammu\nAbbu")
         rulesCard.addView(vips)
-        p.addView(section("⭐", "What matters to you", "Your rules and important people", rulesCard))
+        p.addView(section("⭐", "What I care about", "Your rules and important people", rulesCard, open = true))
+
+        // ---- Apps to include
+        val includeCard = card()
+        val includeSwitches = linkedMapOf<String, Switch>()
+        Settings.INCLUDE_GROUPS.keys.forEach { group ->
+            val sw = switchRow(group, group in settings.includedGroups)
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = rounded(surface, 14, ink)
+                setPadding(dp(14), dp(4), dp(10), dp(4))
+            }
+            box.addView(sw)
+            includeCard.addView(box, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
+            includeSwitches[group] = sw
+        }
+        includeCard.addView(text("Switched-off apps keep their own notifications as usual.", 13f, muted, top = 4))
+        p.addView(section("📥", "Apps to include", "Which apps Quiet Phone sorts for you", includeCard, open = true))
 
         // ---- Claude
         val claudeCard = card()
@@ -783,6 +861,7 @@ class MainActivity : Activity() {
             settings.extraBlockedWords = extraWords.text.toString()
             HeldStore(this).purgeSensitive(this)
             settings.vipNames = vips.text.toString()
+            settings.includedGroups = includeSwitches.filterValues { it.isChecked }.keys
             settings.useClaude = useClaude.isChecked
             settings.apiKey = key.text.toString()
             settings.model = model.text.toString()
@@ -836,6 +915,7 @@ class MainActivity : Activity() {
             useClaude, key, model, saveBtn)
         lockables += appChecks.values
         lockables += listOf<View>(breaksSwitch, extraWords)
+        lockables += includeSwitches.values
         lockables += choicePills
     }
 
@@ -888,8 +968,8 @@ class MainActivity : Activity() {
         }
         row.setOnClickListener { if (!Focus.isActive(settings)) open() }
         row.addView(text(label, 15f, ink), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        val badge = text(state, 13f, if (ok) accent else warn, bold = true)
-        badge.background = rounded(if (ok) accentSoft else warnSoft, 100)
+        val badge = text(state, 13f, if (ok) surface else warn, bold = true)
+        badge.background = rounded(if (ok) ink else warnSoft, 8, if (ok) null else warn)
         badge.setPadding(dp(10), dp(4), dp(10), dp(4))
         row.addView(badge)
         permissionsBox.addView(row)

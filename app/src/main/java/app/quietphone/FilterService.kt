@@ -28,6 +28,9 @@ class FilterService : NotificationListenerService() {
         // Money apps are never read, whatever happens.
         if (Safety.isMoneyApp(this, sbn.packageName)) return
         val appName = Settings.WATCHED[sbn.packageName] ?: return
+        // Switched off under "Apps to include": leave it alone.
+        val included = Settings(this).includedGroups
+        if (Settings.INCLUDE_GROUPS.none { (group, pkgs) -> group in included && sbn.packageName in pkgs }) return
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return

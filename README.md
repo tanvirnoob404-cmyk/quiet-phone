@@ -99,5 +99,12 @@ so only Quiet Phone's own alerts make a sound.
 - Breaks work at any time of day. You still choose how many a day and how long.
 - Fixes text running under the status bar on Android 15.
 
+## Version 0.13
+
+- Paper and ink look, like a small e-ink screen: black outlined cards and bold black type.
+- The Today page opens with a status screen: "All quiet" with the moon, or "Needs attention, N need you now".
+- Messages are rows marked PASS (needs you) or wait. Tap a row to read it all and reply.
+- Settings: "What I care about" in plain words, and "Apps to include" switches for WhatsApp, Messenger, Instagram, Facebook and Gmail.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.

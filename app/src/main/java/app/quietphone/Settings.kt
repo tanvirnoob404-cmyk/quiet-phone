@@ -53,6 +53,11 @@ class Settings(context: Context) {
         get() = prefs.getStringSet("allowedApps", emptySet())!!.toSet()
         set(v) = prefs.edit().putStringSet("allowedApps", v).apply()
 
+    /** Which apps Quiet Phone sorts, by group name (see INCLUDE_GROUPS). Others are left alone. */
+    var includedGroups: Set<String>
+        get() = prefs.getStringSet("includedGroups", INCLUDE_GROUPS.keys)!!.toSet()
+        set(v) = prefs.edit().putStringSet("includedGroups", v).apply()
+
     /** "Focus now": a one-off focus session that ends at this time (millis). 0 = none. */
     var focusUntil: Long
         get() = prefs.getLong("focusUntil", 0L)
@@ -135,6 +140,15 @@ class Settings(context: Context) {
 
         /** Sites that make Chrome go back. Messenger's site stays open. */
         val BLOCKED_SITES = listOf("instagram.com", "facebook.com", "fb.com")
+
+        /** The "Apps to include" switches, and which watched apps each one covers. */
+        val INCLUDE_GROUPS = linkedMapOf(
+            "WhatsApp" to setOf("com.whatsapp", "com.whatsapp.w4b"),
+            "Messenger" to setOf("com.facebook.orca"),
+            "Instagram" to setOf("com.instagram.android", "com.instagram.lite"),
+            "Facebook" to setOf("com.facebook.katana", "com.facebook.lite"),
+            "Email (Gmail)" to setOf("com.google.android.gm"),
+        )
 
         /** Apps the filter watches. Everything else is left alone. */
         val WATCHED = mapOf(
