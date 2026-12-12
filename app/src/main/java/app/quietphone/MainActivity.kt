@@ -2,6 +2,8 @@ package app.quietphone
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.TimePickerDialog
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Typeface
@@ -9,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings as AndroidSettings
 import android.text.InputType
+import android.text.format.DateFormat
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -28,6 +31,8 @@ class MainActivity : Activity() {
     private lateinit var inbox: LinearLayout
     private lateinit var accessStatus: TextView
     private lateinit var blockStatus: TextView
+    private lateinit var focusStatus: TextView
+    private val lockables = mutableListOf<View>()
     private var showHeld = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,21 +59,68 @@ class MainActivity : Activity() {
         inbox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(inbox)
 
+        // ---- Focus hours ----
+        col.addView(heading("Focus hours"))
+        focusStatus = TextView(this).apply { textSize = 16f }
+        col.addView(focusStatus)
+        val focusSwitch = Switch(this).apply { text = "Lock the phone during focus hours"; isChecked = settings.focusOn }
+        col.addView(focusSwitch)
+        var start = settings.focusStart
+        var end = settings.focusEnd
+        val startBtn = Button(this)
+        val endBtn = Button(this)
+        fun showTimes() {
+            startBtn.text = "Starts at ${Focus.clock(start)}"
+            endBtn.text = "Ends at ${Focus.clock(end)}"
+        }
+        showTimes()
+        val h24 = DateFormat.is24HourFormat(this)
+        startBtn.setOnClickListener {
+            TimePickerDialog(this, { _, h, m -> start = h * 60 + m; showTimes() }, start / 60, start % 60, h24).show()
+        }
+        endBtn.setOnClickListener {
+            TimePickerDialog(this, { _, h, m -> end = h * 60 + m; showTimes() }, end / 60, end % 60, h24).show()
+        }
+        val times = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        times.addView(startBtn); times.addView(endBtn)
+        col.addView(times)
+
+        col.addView(label("Apps allowed during focus hours"))
+        col.addView(TextView(this).apply {
+            textSize = 13f
+            text = "Quiet Phone, your Phone app, the home screen and the keyboard always work. " +
+                "Instagram and Facebook stay blocked. Every other app, including Settings and the Play Store, " +
+                "closes until focus hours end, unless you tick it here."
+        })
+        val appChecks = mutableMapOf<String, CheckBox>()
+        packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }
+            .distinctBy { it.first }
+            .filter { it.first != packageName && it.first !in Settings.BLOCKED_APPS }
+            .sortedBy { it.second.lowercase() }
+            .forEach { (pkg, name) ->
+                val cb = CheckBox(this).apply { text = name; isChecked = pkg in settings.allowedApps }
+                appChecks[pkg] = cb
+                col.addView(cb)
+            }
+
         // ---- Setup ----
         col.addView(heading("Setup"))
         accessStatus = TextView(this)
         col.addView(accessStatus)
-        col.addView(Button(this).apply {
+        val accessBtn = Button(this).apply {
             text = "Allow notification access"
             setOnClickListener { startActivity(Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-        })
+        }
+        col.addView(accessBtn)
 
         blockStatus = TextView(this).apply { setPadding(0, 24, 0, 0) }
         col.addView(blockStatus)
-        col.addView(Button(this).apply {
-            text = "Turn on Instagram and Facebook blocking"
+        val blockBtn = Button(this).apply {
+            text = "Turn on blocking"
             setOnClickListener { startActivity(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        })
+        }
+        col.addView(blockBtn)
         val block = Switch(this).apply { text = "Block Instagram, Facebook and Messenger"; isChecked = settings.blockApps }
         col.addView(block)
 
@@ -97,19 +149,40 @@ class MainActivity : Activity() {
         val model = EditText(this).apply { setText(settings.model) }
         col.addView(model)
 
-        col.addView(Button(this).apply {
+        fun save() {
+            settings.rules = rules.text.toString()
+            settings.vipNames = vips.text.toString()
+            settings.useClaude = useClaude.isChecked
+            settings.apiKey = key.text.toString()
+            settings.model = model.text.toString()
+            settings.blockApps = block.isChecked
+            settings.focusStart = start
+            settings.focusEnd = end
+            settings.allowedApps = appChecks.filterValues { it.isChecked }.keys
+            settings.focusOn = focusSwitch.isChecked
+            Toast.makeText(this@MainActivity, "Saved", Toast.LENGTH_SHORT).show()
+            refresh()
+        }
+        val saveBtn = Button(this).apply {
             text = "Save"
             setOnClickListener {
-                settings.rules = rules.text.toString()
-                settings.vipNames = vips.text.toString()
-                settings.useClaude = useClaude.isChecked
-                settings.apiKey = key.text.toString()
-                settings.model = model.text.toString()
-                settings.blockApps = block.isChecked
-                Toast.makeText(this@MainActivity, "Saved", Toast.LENGTH_SHORT).show()
-                refresh()
+                // Starting focus right now locks these settings, so check first.
+                val wouldStart = Focus.isActive(focusSwitch.isChecked, start, end)
+                if (wouldStart) {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Start focus hours now?")
+                        .setMessage("The phone locks now until ${Focus.clock(end)}, " +
+                            "and you can't change these settings until then.")
+                        .setPositiveButton("Start now") { _, _ -> save() }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                } else save()
             }
-        })
+        }
+        col.addView(saveBtn)
+
+        lockables += listOf(focusSwitch, startBtn, endBtn, accessBtn, blockBtn, block, rules, vips,
+            useClaude, key, model, saveBtn) + appChecks.values
 
         col.addView(Button(this).apply {
             text = "Clear inbox"
@@ -135,6 +208,14 @@ class MainActivity : Activity() {
         accessStatus.text = if (allowed) "Notification access: on" else "Notification access: off. Tap below to allow it."
         blockStatus.text = if (blockerOn()) "Blocking: on" else
             "Blocking: off. Tap below, open Quiet Phone in the list and turn it on."
+
+        val active = Focus.isActive(settings)
+        lockables.forEach { it.isEnabled = !active }
+        focusStatus.text = when {
+            active -> "Focus is on until ${Focus.clock(settings.focusEnd)}. Settings are locked until then."
+            settings.focusOn -> "Focus hours: ${Focus.clock(settings.focusStart)} to ${Focus.clock(settings.focusEnd)} every day."
+            else -> "Focus hours are off."
+        } + if (settings.focusOn && !blockerOn()) "\nBlocking is off, so focus hours can't work. Turn it on under Setup." else ""
 
         val fmt = SimpleDateFormat("d MMM HH:mm", Locale.getDefault())
         val items = HeldStore(this).all().asReversed()

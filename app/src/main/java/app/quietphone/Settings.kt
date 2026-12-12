@@ -34,6 +34,25 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("blockApps", true)
         set(v) = prefs.edit().putBoolean("blockApps", v).apply()
 
+    /** Focus hours: block every app except the allowed ones between these times. */
+    var focusOn: Boolean
+        get() = prefs.getBoolean("focusOn", false)
+        set(v) = prefs.edit().putBoolean("focusOn", v).apply()
+
+    /** Minutes since midnight. */
+    var focusStart: Int
+        get() = prefs.getInt("focusStart", 9 * 60)
+        set(v) = prefs.edit().putInt("focusStart", v).apply()
+
+    var focusEnd: Int
+        get() = prefs.getInt("focusEnd", 17 * 60)
+        set(v) = prefs.edit().putInt("focusEnd", v).apply()
+
+    /** Extra apps you allow during focus hours (package names). */
+    var allowedApps: Set<String>
+        get() = prefs.getStringSet("allowedApps", emptySet())!!.toSet()
+        set(v) = prefs.edit().putStringSet("allowedApps", v).apply()
+
     companion object {
         /** Apps that send you straight back to the home screen. */
         val BLOCKED_APPS = mapOf(

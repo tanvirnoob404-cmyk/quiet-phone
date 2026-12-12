@@ -33,5 +33,12 @@ so only Quiet Phone's own alerts make a sound.
   and messages from before a phone restart can't be answered either.
 - **Fixed signing key:** from this version, new builds install over the old one.
 
+## Version 0.3
+- **Focus hours:** set a start and end time. In between, every app except Quiet Phone, the Phone app,
+  the home screen, the keyboard and the apps you tick is sent back to the home screen. Settings and the
+  Play Store are closed too, so the blocker can't be turned off or the app removed until focus ends.
+  Quiet Phone's own settings are locked while focus is on. Instagram and Facebook stay blocked all day.
+- **Limits:** restarting the phone in safe mode turns off all downloaded apps, Quiet Phone included.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.
