@@ -19,7 +19,7 @@
     <application
         android:label="Quiet Phone"
         android:allowBackup="false"
-        android:theme="@android:style/Theme.Material.Light">
+        android:theme="@style/QuietTheme">
 
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
@@ -52,5 +52,18 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/blocker_config" />
         </service>
+        <!-- Device admin: Android won't uninstall Quiet Phone while this is switched on. -->
+        <receiver
+            android:name=".AdminReceiver"
+            android:exported="true"
+            android:label="Quiet Phone"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

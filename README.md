@@ -52,5 +52,15 @@ so only Quiet Phone's own alerts make a sound.
   and tap Send again on a screen that shows who it goes to and the exact words. Claude only sorts
   messages; it never writes or sends replies.
 
+## Version 0.6
+- **New look:** a home screen with a status card and message cards, and a separate Settings page.
+- **Clearer times:** 12-hour times with AM/PM, scroll-wheel pickers, a line that says how long focus lasts,
+  and a check before saving new focus hours.
+- **Protection:** while on, Quiet Phone closes its own App info page, its uninstall screen, its Accessibility
+  page and the device admin page. Switching it off takes 15 minutes. While it's on, the all-day
+  Instagram and Facebook block can't be switched off.
+- **Uninstall guard:** optional device admin; Android won't uninstall Quiet Phone while it's on.
+- **Can't be prevented:** safe mode, a factory reset, or a computer with USB debugging.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.

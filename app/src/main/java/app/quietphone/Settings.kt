@@ -53,7 +53,31 @@ class Settings(context: Context) {
         get() = prefs.getStringSet("allowedApps", emptySet())!!.toSet()
         set(v) = prefs.edit().putStringSet("allowedApps", v).apply()
 
+    /** Uninstall protection: guards Quiet Phone's own settings pages and its uninstall screen. */
+    var protectOn: Boolean
+        get() = prefs.getBoolean("protectOn", false)
+        set(v) = prefs.edit().putBoolean("protectOn", v).apply()
+
+    /** When protection was asked to end (it ends 15 minutes later). 0 = not ending. */
+    var protectOffAt: Long
+        get() = prefs.getLong("protectOffAt", 0L)
+        set(v) = prefs.edit().putLong("protectOffAt", v).apply()
+
+    /** True while protection is on and its 15-minute wait to switch off hasn't passed. */
+    fun protectionActive(): Boolean {
+        if (!protectOn) return false
+        val off = protectOffAt
+        if (off > 0 && System.currentTimeMillis() >= off) {
+            protectOn = false
+            protectOffAt = 0L
+            return false
+        }
+        return true
+    }
+
     companion object {
+        const val PROTECT_WAIT_MS = 15 * 60 * 1000L
+
         /** Apps that send you straight back to the home screen. */
         val BLOCKED_APPS = mapOf(
             "com.instagram.android" to "Instagram",

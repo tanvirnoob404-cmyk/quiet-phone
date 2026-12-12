@@ -40,6 +40,13 @@ class BlockerService : AccessibilityService() {
             return
         }
 
+        // Protection: close the Settings pages and the uninstall screen for Quiet Phone itself.
+        if (settings.protectionActive() && looksLikeSystemScreen(eventPkg) && guardHit()) {
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            kick("Quiet Phone is protected")
+            return
+        }
+
         if (Focus.isActive(settings)) {
             // For a new window use the event's app; otherwise ask which app is on screen,
             // so a change in a background window never throws you out of an allowed app.
@@ -61,6 +68,21 @@ class BlockerService : AccessibilityService() {
                 kick("That site is blocked")
             }
         }
+    }
+
+    private fun looksLikeSystemScreen(pkg: String): Boolean {
+        val p = pkg.lowercase()
+        return "settings" in p || "packageinstaller" in p || "securitycenter" in p || "permissioncontroller" in p
+    }
+
+    /** True when the screen is about Quiet Phone and offers a way to stop or remove it. */
+    private fun guardHit(): Boolean {
+        val root = rootInActiveWindow ?: return false
+        fun has(t: String) = root.findAccessibilityNodeInfosByText(t).isNotEmpty()
+        if (!has("Quiet Phone")) return false
+        // Let you switch the uninstall guard on ("Activating this admin app...").
+        if (has("Activating")) return false
+        return GUARD_WORDS.any { has(it) }
     }
 
     private fun allowed(settings: Settings): Set<String> {
@@ -85,6 +107,12 @@ class BlockerService : AccessibilityService() {
     override fun onInterrupt() {}
 
     companion object {
+        /** Words on the screens that would uninstall, stop or switch off Quiet Phone. */
+        val GUARD_WORDS = listOf(
+            "Uninstall", "Force stop", "Clear storage", "Use Quiet Phone", "Deactivate",
+            "notification access", "restricted settings",
+        )
+
         /** Browser package to the id of its address bar. */
         val BROWSERS = mapOf(
             "com.android.chrome" to "url_bar",

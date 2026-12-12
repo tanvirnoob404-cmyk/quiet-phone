@@ -31,7 +31,30 @@ object Focus {
         }
     }
 
-    fun clock(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
+    /** 12-hour time with AM or PM, e.g. 9:00 PM. */
+    fun clock(minutes: Int): String {
+        val h = minutes / 60
+        val h12 = if (h % 12 == 0) 12 else h % 12
+        return "%d:%02d %s".format(h12, minutes % 60, if (h < 12) "AM" else "PM")
+    }
+
+    /** How long the window lasts, in minutes (same start and end = all day). */
+    fun lengthMinutes(start: Int, end: Int): Int {
+        val d = ((end - start) % 1440 + 1440) % 1440
+        return if (d == 0) 1440 else d
+    }
+
+    fun lengthText(start: Int, end: Int): String {
+        val d = lengthMinutes(start, end)
+        val h = d / 60
+        val m = d % 60
+        val hours = if (h == 1) "1 hour" else "$h hours"
+        return when {
+            h == 0 -> "$m minutes"
+            m == 0 -> hours
+            else -> "$hours $m minutes"
+        }
+    }
 
     /** Apps that always stay open during focus hours, so the phone still works. */
     fun essentials(context: Context): Set<String> {
