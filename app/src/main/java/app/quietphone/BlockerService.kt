@@ -161,11 +161,12 @@ class BlockerService : AccessibilityService() {
          */
         fun isBlockedApp(context: Context, pkg: String): Boolean {
             if (pkg == context.packageName) return false
+            if (pkg in Settings.MESSENGER_APPS) return false
             if (pkg in Settings.BLOCKED_APPS) return true
             val p = pkg.lowercase()
             if ("instagram" in p || "facebook" in p) return true
             val label = labelOf(context, pkg).lowercase()
-            return "instagram" in label || "facebook" in label || label == "messenger"
+            return "instagram" in label || "facebook" in label
         }
     }
 }

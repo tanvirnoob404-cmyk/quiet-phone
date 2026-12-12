@@ -86,5 +86,10 @@ so only Quiet Phone's own alerts make a sound.
 - Old kept messages that match are deleted when the app opens.
 - Settings > Never touched lets you add more names, like your bank.
 
+## Version 0.11
+
+- Messenger is no longer blocked all day, and messenger.com opens in the browser. Only Instagram and Facebook stay blocked.
+- During focus hours Messenger closes like any other app, unless you tick it under Apps allowed during focus hours.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.

@@ -128,11 +128,13 @@ class Settings(context: Context) {
             "com.instagram.lite" to "Instagram Lite",
             "com.facebook.katana" to "Facebook",
             "com.facebook.lite" to "Facebook Lite",
-            "com.facebook.orca" to "Messenger",
         )
 
-        /** Sites that make Chrome go back. */
-        val BLOCKED_SITES = listOf("instagram.com", "facebook.com", "fb.com", "messenger.com")
+        /** Messenger stays usable outside focus hours, even though it's made by Facebook. */
+        val MESSENGER_APPS = setOf("com.facebook.orca", "com.facebook.mlite")
+
+        /** Sites that make Chrome go back. Messenger's site stays open. */
+        val BLOCKED_SITES = listOf("instagram.com", "facebook.com", "fb.com")
 
         /** Apps the filter watches. Everything else is left alone. */
         val WATCHED = mapOf(
