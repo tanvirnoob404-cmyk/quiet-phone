@@ -73,5 +73,11 @@ so only Quiet Phone's own alerts make a sound.
   Answered on the phone from the messages Quiet Phone kept (which app, today / yesterday / last hour / this week,
   who, how many). If Claude sorting is on, Claude answers instead, using up to a week of kept messages.
 
+## Version 0.9
+
+- Short Instagram and Facebook breaks: a few a day (1 to 5), 5, 10 or 15 minutes each, only after a time you pick (6:00 PM by default).
+- Start a break from the home page. It ends by itself, or tap End break now. No breaks during focus.
+- While protection is on, break settings can only get stricter.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.

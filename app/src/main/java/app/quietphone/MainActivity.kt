@@ -226,6 +226,45 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun breakCard(): View {
+        val c = card()
+        val left = Breaks.left(settings)
+        val mins = settings.breakMinutes
+        c.addView(text("Instagram and Facebook break", 16f, ink, bold = true))
+        if (Breaks.active(settings)) {
+            c.addView(text("They're open until ${Breaks.endText(settings)}. After that they close again.", 14f, muted, top = 2))
+            val end = pill("End break now", false) {
+                settings.breakUntil = 0L
+                buildHome()
+            }
+            end.layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(12) }
+            c.addView(end)
+            return c
+        }
+        val plural = if (left == 1) "break" else "breaks"
+        c.addView(text("$left $plural left today, $mins minutes each, from ${Focus.clock(settings.breakAfter)}.",
+            14f, muted, top = 2))
+        val why = Breaks.whyNot(settings)
+        if (why != null) {
+            c.addView(text(why, 14f, warn, top = 8))
+        } else {
+            val go = primary("Start a $mins-minute break") {
+                val endText = SimpleDateFormat("h:mm a", Locale.getDefault())
+                    .format(Date(System.currentTimeMillis() + mins * 60_000L))
+                val after = left - 1
+                AlertDialog.Builder(this, R.style.QuietDialog)
+                    .setTitle("Open Instagram and Facebook until $endText?")
+                    .setMessage("This uses one of today's breaks. You'll have $after left. They close again at $endText.")
+                    .setPositiveButton("Start break") { _, _ -> Breaks.start(settings); buildHome() }
+                    .setNegativeButton("Not now", null)
+                    .show()
+            }
+            go.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) }
+            c.addView(go)
+        }
+        return c
+    }
+
     private fun buildHome() {
         home.removeAllViews()
         val all = HeldStore(this).all()
@@ -253,6 +292,7 @@ class MainActivity : Activity() {
         hero.addView(heroTop)
         val sub = when {
             focus -> "Until ${Focus.endText(settings)}. Only what matters gets through."
+            Breaks.active(settings) -> "On a break. Instagram and Facebook close at ${Breaks.endText(settings)}."
             settings.focusOn -> "Focus hours start at ${Focus.clock(settings.focusStart)}."
             else -> "Instagram and Facebook are closed. Your messages are sorted here."
         }
@@ -302,6 +342,9 @@ class MainActivity : Activity() {
             fc.addView(row)
             home.addView(fc)
         }
+
+        // Instagram and Facebook breaks
+        if (settings.blockApps && settings.breaksOn && !focus) home.addView(breakCard())
 
         // Tabs (segmented)
         val seg = LinearLayout(this).apply {
@@ -543,6 +586,48 @@ class MainActivity : Activity() {
         protectCard.addView(adminBtn)
         p.addView(protectCard)
 
+        // ---- Breaks
+        p.addView(sectionTitle("Short breaks"))
+        val breakCard = card()
+        val breaksSwitch = switchRow("Allow short Instagram and Facebook breaks", settings.breaksOn)
+        breakCard.addView(breaksSwitch)
+        breakCard.addView(text("You start a break yourself from the home page. Breaks never work during focus.", 13f, muted))
+        var bMinutes = settings.breakMinutes
+        var bCount = settings.breaksPerDay
+        var bAfter = settings.breakAfter
+        val choicePills = mutableListOf<View>()
+        fun choiceRow(label: String, options: List<Int>, suffix: String, get: () -> Int, set: (Int) -> Unit): View {
+            val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(12), 0, 0) }
+            wrap.addView(text(label, 15f, ink))
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
+            fun render() {
+                row.removeAllViews()
+                choicePills.removeAll { it.parent == row }
+                options.forEachIndexed { i, v ->
+                    if (i > 0) row.addView(Space(this), LinearLayout.LayoutParams(dp(6), 1))
+                    val b = pill("$v$suffix", v == get()) { set(v); render() }
+                    choicePills += b
+                    row.addView(b, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                }
+            }
+            render()
+            wrap.addView(row)
+            return wrap
+        }
+        breakCard.addView(choiceRow("Minutes per break", listOf(5, 10, 15), " min", { bMinutes }, { bMinutes = it }))
+        breakCard.addView(choiceRow("Breaks per day", listOf(1, 2, 3, 4, 5), "", { bCount }, { bCount = it }))
+        val afterRow = timeRow("Breaks allowed after")
+        fun showAfter() { (afterRow.getChildAt(1) as TextView).text = Focus.clock(bAfter) }
+        afterRow.setOnClickListener {
+            TimePickerDialog(this, R.style.SpinnerTimeDialog,
+                { _, h, m -> bAfter = h * 60 + m; showAfter() }, bAfter / 60, bAfter % 60, false).show()
+        }
+        showAfter()
+        breakCard.addView(divider().apply { layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(1)).apply { topMargin = dp(12) } })
+        breakCard.addView(afterRow)
+        breakCard.addView(text("While protection is on, you can only make breaks stricter: shorter, fewer or later.", 13f, muted))
+        p.addView(breakCard)
+
         // ---- What matters
         p.addView(sectionTitle("What matters to you"))
         val rulesCard = card()
@@ -584,6 +669,22 @@ class MainActivity : Activity() {
             settings.focusEnd = end
             settings.allowedApps = appChecks.filterValues { it.isChecked }.keys
             settings.focusOn = focusSwitch.isChecked
+            if (settings.protectionActive()) {
+                // Protected: breaks can only get stricter.
+                val loosened = (breaksSwitch.isChecked && !settings.breaksOn) || bMinutes > settings.breakMinutes ||
+                    bCount > settings.breaksPerDay || bAfter < settings.breakAfter
+                settings.breaksOn = settings.breaksOn && breaksSwitch.isChecked
+                settings.breakMinutes = minOf(bMinutes, settings.breakMinutes)
+                settings.breaksPerDay = minOf(bCount, settings.breaksPerDay)
+                settings.breakAfter = maxOf(bAfter, settings.breakAfter)
+                if (loosened) Toast.makeText(this,
+                    "Protection is on, so breaks can only get stricter. Looser changes weren't saved.", Toast.LENGTH_LONG).show()
+            } else {
+                settings.breaksOn = breaksSwitch.isChecked
+                settings.breakMinutes = bMinutes
+                settings.breaksPerDay = bCount
+                settings.breakAfter = bAfter
+            }
             if (protectSwitch.isChecked) {
                 settings.protectOn = true
                 settings.protectOffAt = 0L
@@ -614,6 +715,8 @@ class MainActivity : Activity() {
         lockables += listOf<View>(focusSwitch, startRow, endRow, blockSwitch, protectSwitch, adminBtn, rules, vips,
             useClaude, key, model, saveBtn)
         lockables += appChecks.values
+        lockables += listOf<View>(breaksSwitch, afterRow)
+        lockables += choicePills
     }
 
     private fun refreshSettings() {

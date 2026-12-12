@@ -35,7 +35,9 @@ class BlockerService : AccessibilityService() {
         val eventPkg = event.packageName?.toString() ?: return
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) remember(eventPkg)
 
-        if (settings.blockApps && isBlockedApp(this, eventPkg)) {
+        val onBreak = Breaks.active(settings)
+
+        if (settings.blockApps && !onBreak && isBlockedApp(this, eventPkg)) {
             kick("${labelOf(this, eventPkg)} is blocked")
             return
         }
@@ -59,7 +61,7 @@ class BlockerService : AccessibilityService() {
         }
 
         val barId = BROWSERS[eventPkg]
-        if (settings.blockApps && barId != null) {
+        if (settings.blockApps && !onBreak && barId != null) {
             val root = rootInActiveWindow ?: return
             val url = root.findAccessibilityNodeInfosByViewId("$eventPkg:id/$barId")
                 .firstOrNull()?.text?.toString()?.lowercase().orEmpty()

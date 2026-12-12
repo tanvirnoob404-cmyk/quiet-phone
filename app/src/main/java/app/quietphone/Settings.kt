@@ -62,6 +62,36 @@ class Settings(context: Context) {
         get() = prefs.getLong("focusSessionStart", 0L)
         set(v) = prefs.edit().putLong("focusSessionStart", v).apply()
 
+    /** Short Instagram and Facebook breaks: a few a day, each a few minutes, only after a set time. */
+    var breaksOn: Boolean
+        get() = prefs.getBoolean("breaksOn", true)
+        set(v) = prefs.edit().putBoolean("breaksOn", v).apply()
+
+    var breakMinutes: Int
+        get() = prefs.getInt("breakMinutes", 10)
+        set(v) = prefs.edit().putInt("breakMinutes", v).apply()
+
+    var breaksPerDay: Int
+        get() = prefs.getInt("breaksPerDay", 3)
+        set(v) = prefs.edit().putInt("breaksPerDay", v).apply()
+
+    /** Minutes since midnight; breaks can't start before this. */
+    var breakAfter: Int
+        get() = prefs.getInt("breakAfter", 18 * 60)
+        set(v) = prefs.edit().putInt("breakAfter", v).apply()
+
+    var breakUntil: Long
+        get() = prefs.getLong("breakUntil", 0L)
+        set(v) = prefs.edit().putLong("breakUntil", v).apply()
+
+    var breaksDay: String
+        get() = prefs.getString("breaksDay", "")!!
+        set(v) = prefs.edit().putString("breaksDay", v).apply()
+
+    var breaksUsedRaw: Int
+        get() = prefs.getInt("breaksUsed", 0)
+        set(v) = prefs.edit().putInt("breaksUsed", v).apply()
+
     /** Uninstall protection: guards Quiet Phone's own settings pages and its uninstall screen. */
     var protectOn: Boolean
         get() = prefs.getBoolean("protectOn", false)
