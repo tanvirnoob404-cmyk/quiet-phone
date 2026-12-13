@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     private lateinit var protectStatus: TextView
     private lateinit var blockSwitch: Switch
     private lateinit var protectSwitch: Switch
+    private lateinit var breakStatus: TextView
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -326,6 +327,7 @@ class MainActivity : Activity() {
         val plural = if (left == 1) "break" else "breaks"
         c.addView(cardHeader("☕", "Instagram and Facebook break",
             "$left $plural left today, $mins minutes each, any time you like.", Color.parseColor("#FDE8DD")))
+        Breaks.pendingText(settings)?.let { c.addView(text("Your change starts soon: $it.", 14f, ink, bold = true, top = 10)) }
         val why = Breaks.whyNot(settings)
         if (why != null) {
             c.addView(text(why, 14f, warn, top = 12))
@@ -797,7 +799,10 @@ class MainActivity : Activity() {
         }
         breakCard.addView(choiceRow("Minutes per break", listOf(5, 10, 15), " min", { bMinutes }, { bMinutes = it }))
         breakCard.addView(choiceRow("Breaks per day", listOf(1, 2, 3, 4, 5), "", { bCount }, { bCount = it }))
-        breakCard.addView(text("While protection is on, you can only make breaks stricter: shorter or fewer.", 13f, muted))
+        breakCard.addView(text("While protection is on, shorter or fewer breaks start right away. " +
+            "Longer or extra breaks start 15 minutes after you save.", 13f, muted, top = 10))
+        breakStatus = text("", 14f, ink, bold = true, top = 8)
+        breakCard.addView(breakStatus)
         p.addView(section("☕", "Short breaks", "A few minutes of Instagram and Facebook", breakCard))
 
         // ---- Money apps and codes
@@ -871,18 +876,32 @@ class MainActivity : Activity() {
             settings.allowedApps = appChecks.filterValues { it.isChecked }.keys
             settings.focusOn = focusSwitch.isChecked
             if (settings.protectionActive()) {
-                // Protected: breaks can only get stricter.
-                val loosened = (breaksSwitch.isChecked && !settings.breaksOn) || bMinutes > settings.breakMinutes ||
-                    bCount > settings.breaksPerDay
+                // Protected: stricter changes start now; looser ones start in 15 minutes, like switching protection off.
+                Breaks.applyPending(settings)
+                val moreMinutes = bMinutes > settings.breakMinutes
+                val moreBreaks = bCount > settings.breaksPerDay
+                val turnOn = breaksSwitch.isChecked && !settings.breaksOn
                 settings.breaksOn = settings.breaksOn && breaksSwitch.isChecked
-                settings.breakMinutes = minOf(bMinutes, settings.breakMinutes)
-                settings.breaksPerDay = minOf(bCount, settings.breaksPerDay)
-                if (loosened) Toast.makeText(this,
-                    "Protection is on, so breaks can only get stricter. Looser changes weren't saved.", Toast.LENGTH_LONG).show()
+                if (!moreMinutes) settings.breakMinutes = bMinutes
+                if (!moreBreaks) settings.breaksPerDay = bCount
+                if (moreMinutes || moreBreaks || turnOn) {
+                    val sameAsWaiting = settings.pendingBreaksAt > 0 &&
+                        settings.pendingBreakMinutes == (if (moreMinutes) bMinutes else 0) &&
+                        settings.pendingBreaksPerDay == (if (moreBreaks) bCount else 0) && settings.pendingBreaksOn == turnOn
+                    if (!sameAsWaiting) {
+                        settings.pendingBreakMinutes = if (moreMinutes) bMinutes else 0
+                        settings.pendingBreaksPerDay = if (moreBreaks) bCount else 0
+                        settings.pendingBreaksOn = turnOn
+                        settings.pendingBreaksAt = System.currentTimeMillis() + Settings.PROTECT_WAIT_MS
+                    }
+                    Toast.makeText(this, "Protection is on, so longer or extra breaks start in 15 minutes: " +
+                        "${Breaks.pendingText(settings)}.", Toast.LENGTH_LONG).show()
+                } else Breaks.clearPending(settings)
             } else {
                 settings.breaksOn = breaksSwitch.isChecked
                 settings.breakMinutes = bMinutes
                 settings.breaksPerDay = bCount
+                Breaks.clearPending(settings)
             }
             if (protectSwitch.isChecked) {
                 settings.protectOn = true
@@ -920,6 +939,9 @@ class MainActivity : Activity() {
     }
 
     private fun refreshSettings() {
+        val pending = Breaks.pendingText(settings)
+        breakStatus.text = if (pending != null) "Waiting to start: $pending." else
+            "Now: ${settings.breakMinutes} minutes, ${settings.breaksPerDay} a day."
         val focus = Focus.isActive(settings)
         val protecting = settings.protectionActive()
         lockables.forEach { it.isEnabled = !focus; it.alpha = if (focus) 0.45f else 1f }

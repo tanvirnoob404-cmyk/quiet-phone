@@ -90,6 +90,23 @@ class Settings(context: Context) {
         get() = prefs.getInt("breakAfter", 18 * 60)
         set(v) = prefs.edit().putInt("breakAfter", v).apply()
 
+    /** A looser break change made while protection was on. It starts at pendingBreaksAt. 0 = none. */
+    var pendingBreakMinutes: Int
+        get() = prefs.getInt("pendingBreakMinutes", 0)
+        set(v) = prefs.edit().putInt("pendingBreakMinutes", v).apply()
+
+    var pendingBreaksPerDay: Int
+        get() = prefs.getInt("pendingBreaksPerDay", 0)
+        set(v) = prefs.edit().putInt("pendingBreaksPerDay", v).apply()
+
+    var pendingBreaksOn: Boolean
+        get() = prefs.getBoolean("pendingBreaksOn", false)
+        set(v) = prefs.edit().putBoolean("pendingBreaksOn", v).apply()
+
+    var pendingBreaksAt: Long
+        get() = prefs.getLong("pendingBreaksAt", 0L)
+        set(v) = prefs.edit().putLong("pendingBreaksAt", v).apply()
+
     var breakUntil: Long
         get() = prefs.getLong("breakUntil", 0L)
         set(v) = prefs.edit().putLong("breakUntil", v).apply()

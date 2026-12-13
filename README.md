@@ -106,5 +106,10 @@ so only Quiet Phone's own alerts make a sound.
 - Messages are rows marked PASS (needs you) or wait. Tap a row to read it all and reply.
 - Settings: "What I care about" in plain words, and "Apps to include" switches for WhatsApp, Messenger, Instagram, Facebook and Gmail.
 
+## Version 0.14
+
+- Fix: with protection on, longer or extra breaks were thrown away on Save. Now they start 15 minutes after you save, the same wait as switching protection off. Shorter or fewer breaks still start at once.
+- The Short breaks section shows what's in use now and any change that's waiting.
+
 ## Status
 Builds on GitHub Actions on every push to main; the app file is on the "latest" release page.
